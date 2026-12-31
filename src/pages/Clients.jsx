@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Client, Property } from "@/api/entities";
+import { Client, Inspection, Invoice, Property } from "@/api/entities";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -26,6 +26,7 @@ export default function Clients() {
   const [editingClient, setEditingClient] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
   const [deletingClient, setDeletingClient] = useState(null);
+  const [linkedCounts, setLinkedCounts] = useState({ properties: 0, inspections: 0 });
 
   // React Query caches these across navigations (no refetch storm on every
   // visit) and dedupes the shared 'clients'/'properties' keys with other pages.
@@ -134,6 +135,26 @@ export default function Clients() {
     }
   };
 
+  // Invoices only store the client's id, so deleting a billed client would leave
+  // them as "Unknown Client". Those clients are kept.
+  const handleAskDelete = async (client) => {
+    try {
+      const query = { client_id: client.id };
+      const [invoices, inspections, properties] = await Promise.all([
+        Invoice.count(query), Inspection.count(query), Property.count(query),
+      ]);
+      if (invoices > 0) {
+        toast.error(`${client.name} has ${invoices} invoice${invoices === 1 ? "" : "s"} and can't be deleted, because the invoices would lose their client.`);
+        return;
+      }
+      setLinkedCounts({ properties, inspections });
+      setDeletingClient(client);
+    } catch (error) {
+      console.error("Error checking client records:", error);
+      toast.error("Could not check this client's records. Please try again.");
+    }
+  };
+
   const handleDelete = async () => {
     if (!deletingClient) return;
     try {
@@ -200,7 +221,7 @@ export default function Clients() {
                         <Button variant="outline" size="sm" onClick={() => handleView(client)}>
                           <Eye className="w-4 h-4" />
                         </Button>
-                        <Button variant="ghost" size="icon" onClick={() => setDeletingClient(client)} className="text-destructive hover:text-destructive/80">
+                        <Button variant="ghost" size="icon" onClick={() => handleAskDelete(client)} aria-label={`Delete ${client.name}`} className="text-destructive hover:text-destructive/80">
                           <Trash2 className="w-4 h-4" />
                         </Button>
                       </div>
@@ -264,7 +285,11 @@ export default function Clients() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Delete Client</AlertDialogTitle>
-            <AlertDialogDescription>Are you sure you want to delete {deletingClient?.name}? This action cannot be undone.</AlertDialogDescription>
+            <AlertDialogDescription>
+              Are you sure you want to delete {deletingClient?.name}? This action cannot be undone.
+              {(linkedCounts.properties > 0 || linkedCounts.inspections > 0) &&
+                ` Linked properties (${linkedCounts.properties}) and inspections (${linkedCounts.inspections}) are kept, but will no longer be linked to a client.`}
+            </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>

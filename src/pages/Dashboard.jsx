@@ -110,7 +110,7 @@ export default function Dashboard() {
 
       <motion.div variants={itemVariants} className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 lg:gap-6">
         <MetricCard title="Total Inspections" value={metrics.totalInspections} icon={ClipboardList} isLoading={isLoading} iconTone="blue" />
-        <MetricCard title="Revenue (YTD)" value={`${metrics.totalRevenue.toFixed(1)} OMR`} icon={DollarSign} isLoading={isLoading} intent="success" iconTone="emerald" />
+        <MetricCard title="Revenue (YTD)" value={`${metrics.totalRevenue.toFixed(3)} OMR`} icon={DollarSign} isLoading={isLoading} intent="success" iconTone="emerald" />
         <MetricCard title="Active Clients" value={metrics.activeClients} icon={Users} isLoading={isLoading} iconTone="violet" />
         <MetricCard
           title="Overdue Invoices"

@@ -9,11 +9,18 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { ArrowLeft, Save, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, Mail, Printer, Save, Plus, Trash2 } from "lucide-react";
 import { createPageUrl } from "@/utils";
 import { toast } from "sonner";
-import { format } from 'date-fns';
+import { addDays, format } from 'date-fns';
 import { RATE_PER_SQM, formatPropertyType } from "@/lib/pricing";
+import { localDateString } from "@/lib/dates";
+import { buildInvoiceHTML } from "@/components/utils/invoiceHtmlGenerator";
+
+const PRINTED_FIELDS = [
+  "invoice_number", "client_id", "issue_date", "due_date", "status", "items",
+  "tax_rate", "notes", "payment_terms",
+];
 
 export default function InvoiceForm() {
   const navigate = useNavigate();
@@ -31,6 +38,8 @@ export default function InvoiceForm() {
   // session — auto-populate must never fire just because an existing invoice
   // loaded and the inspections/properties lists arrived.
   const userChangedInspectionRef = useRef(false);
+  // The invoice as stored, so a printed or emailed copy always matches the record.
+  const savedInvoiceRef = useRef(null);
 
   useEffect(() => {
     const searchParams = new URLSearchParams(location.search);
@@ -41,7 +50,7 @@ export default function InvoiceForm() {
         // Slim field selection — the dropdowns and auto-populate use only these
         // metadata columns, never the heavy inspection areas/photos JSONB.
         const [clientData, inspectionData, propertyData] = await Promise.all([
-          Client.list("-created_at", null, null, ["id", "name"]),
+          Client.list("-created_at", null, null, ["id", "name", "email", "phone", "address", "company"]),
           Inspection.list("-created_at", null, null, [
             "id", "client_id", "property_id", "client_name", "inspection_type",
             "inspection_date", "area_sqm", "property_type", "property_address",
@@ -57,6 +66,7 @@ export default function InvoiceForm() {
           const existing = await Invoice.filter({ id: invoiceId });
           const invoiceData = existing?.[0];
           if (invoiceData) {
+            savedInvoiceRef.current = invoiceData;
             setInvoice(invoiceData);
             setIsLocked(invoiceData.status === "paid");
           } else {
@@ -70,8 +80,8 @@ export default function InvoiceForm() {
             invoice_number: `INV-${Date.now()}`,
             client_id: "",
             inspection_id: "",
-            issue_date: new Date().toISOString().split('T')[0],
-            due_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+            issue_date: localDateString(),
+            due_date: localDateString(addDays(new Date(), 30)),
             status: "draft",
             items: [],
             subtotal: 0,
@@ -222,6 +232,11 @@ export default function InvoiceForm() {
         toast.error("Please add at least one line item with an amount greater than zero.");
         return;
     }
+    const taxRate = Number(invoice.tax_rate);
+    if (!Number.isFinite(taxRate) || taxRate < 0 || taxRate > 100) {
+        toast.error("Tax rate must be between 0 and 100.");
+        return;
+    }
     if (invoice.total <= 0) {
         toast.error("Total amount must be greater than zero.");
         return;
@@ -235,6 +250,7 @@ export default function InvoiceForm() {
         ...invoice,
         inspection_id: invoice.inspection_id || null,
         client_id: invoice.client_id || null,
+        tax_rate: taxRate,
         items: (invoice.items || []).map(item => ({
           ...item,
           quantity: Number(item.quantity) || 0,
@@ -283,6 +299,55 @@ export default function InvoiceForm() {
       ...prev,
       items: (prev.items || []).filter((_, i) => i !== index),
     }));
+  };
+
+  // Printing and emailing use the stored invoice, so unsaved edits block both.
+  const getSavedInvoice = () => {
+    const saved = savedInvoiceRef.current;
+    if (!saved) return null;
+    const isEdited = PRINTED_FIELDS.some(
+      (field) => JSON.stringify(saved[field] ?? "") !== JSON.stringify(invoice[field] ?? "")
+    );
+    if (isEdited) {
+      toast.error("Save your changes first, then print or email the invoice.");
+      return null;
+    }
+    return saved;
+  };
+
+  const handlePrint = () => {
+    const saved = getSavedInvoice();
+    if (!saved) return;
+    // Opened inside the click handler so phone pop-up blockers allow it.
+    const win = window.open("", "_blank");
+    if (!win) {
+      toast.error("Please allow pop-ups for this site, then tap Print again.");
+      return;
+    }
+    win.document.open();
+    win.document.write(buildInvoiceHTML(saved, clients.find((c) => c.id === saved.client_id)));
+    win.document.close();
+  };
+
+  const handleEmail = () => {
+    const saved = getSavedInvoice();
+    if (!saved) return;
+    const client = clients.find((c) => c.id === saved.client_id);
+    if (!client?.email) {
+      toast.error("This client has no email address. Add one on the Clients page.");
+      return;
+    }
+    const subject = `Invoice ${saved.invoice_number} from Wasla Property Solutions`;
+    const body = [
+      `Dear ${client.name},`,
+      "",
+      `Please find invoice ${saved.invoice_number} for ${(Number(saved.total) || 0).toFixed(3)} OMR, due ${String(saved.due_date || "").slice(0, 10)}.`,
+      "",
+      "Kind regards,",
+      "Wasla Property Solutions",
+    ].join("\r\n");
+    window.location.href = `mailto:${encodeURIComponent(client.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    toast.info("Attach the invoice PDF before sending. Use Print / Save PDF to create it.");
   };
 
   const handleStatusChange = (value) => {
@@ -406,6 +471,21 @@ export default function InvoiceForm() {
                   </SelectContent>
                 </Select>
               </div>
+              <div className="space-y-2">
+                <Label htmlFor="tax_rate">Tax Rate (%)</Label>
+                <Input
+                  id="tax_rate"
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  max="100"
+                  step="0.01"
+                  value={invoice.tax_rate ?? ""}
+                  onChange={(e) => handleFieldChange("tax_rate", e.target.value)}
+                  disabled={isLocked}
+                />
+                <p className="text-xs text-muted-foreground">Enter 0 if VAT doesn&apos;t apply.</p>
+              </div>
             </div>
             
             <div className="border rounded-lg p-4 space-y-4">
@@ -489,7 +569,7 @@ export default function InvoiceForm() {
                     <div className="col-span-1 hidden sm:block"></div>
                     <div className="col-span-1 text-right space-y-2">
                         <p>Subtotal:</p>
-                        <p>Tax ({invoice.tax_rate}%):</p>
+                        <p>Tax ({Number(invoice.tax_rate) || 0}%):</p>
                         <p className="font-bold">Total:</p>
                     </div>
                     <div className="col-span-1 space-y-2">
@@ -521,6 +601,16 @@ export default function InvoiceForm() {
             </div>
 
             <div className="flex flex-col sm:flex-row justify-end gap-3">
+              {invoice.id && (
+                <>
+                  <Button type="button" variant="outline" onClick={handlePrint} className="w-full sm:w-auto">
+                    <Printer className="mr-2 h-4 w-4" /> Print / Save PDF
+                  </Button>
+                  <Button type="button" variant="outline" onClick={handleEmail} className="w-full sm:w-auto sm:mr-auto">
+                    <Mail className="mr-2 h-4 w-4" /> Email Client
+                  </Button>
+                </>
+              )}
               <Button type="button" variant="outline" onClick={() => navigate(createPageUrl("Invoices"))} className="w-full sm:w-auto">
                 Cancel
               </Button>

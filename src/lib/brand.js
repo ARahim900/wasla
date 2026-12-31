@@ -7,3 +7,11 @@
 // `public/logo.png`) and set LOGO_URL to `/logo.png`.
 export const LOGO_URL =
   "https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/68b44f73a9997833d114376d/f255c3751_image.png";
+
+export const COMPANY = {
+  name: "Wasla Property Solutions",
+  nameAr: "وصلة للحلول العقارية",
+  registration: "1068375",
+  email: "info@waslaoman.com",
+  phone: "+968 90699799",
+};

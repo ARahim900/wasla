@@ -27,6 +27,15 @@ const BrandHeader = () => (
   </div>
 );
 
+// Browsers word a failed connection differently: Chrome "Failed to fetch",
+// Safari "Load failed", Firefox "NetworkError when attempting to fetch".
+const isConnectionError = (error) =>
+  error?.name === "AuthRetryableFetchError" ||
+  /failed to fetch|load failed|networkerror/i.test(error?.message || "");
+
+const CONNECTION_MESSAGE =
+  "Can't reach the Wasla server. Check your internet connection and try again. If it continues, contact your administrator.";
+
 const PageShell = ({ children }) => (
   <div className="min-h-[100svh] flex items-center justify-center bg-background px-4 py-6 sm:py-10">
     <div className="w-full max-w-md">{children}</div>
@@ -80,6 +89,10 @@ export default function Login() {
       await login(loginData.email, loginData.password);
       navigate("/");
     } catch (error) {
+      if (isConnectionError(error)) {
+        toast.error(CONNECTION_MESSAGE);
+        return;
+      }
       const msg = error.message || "Login failed. Please check your credentials.";
       if (msg.toLowerCase().includes("email not confirmed") || msg.toLowerCase().includes("verify")) {
         toast.error("Please verify your email address to log in.");
@@ -117,6 +130,10 @@ export default function Login() {
         navigate("/");
       }
     } catch (error) {
+      if (isConnectionError(error)) {
+        toast.error(CONNECTION_MESSAGE);
+        return;
+      }
       const msg = error.message || "Sign up failed. Please try again.";
       if (msg.toLowerCase().includes("already") || msg.toLowerCase().includes("registered")) {
         toast.error("Account already exists. If you haven't verified it, click Resend on the next screen.", { duration: 6000 });
@@ -185,7 +202,7 @@ export default function Login() {
                   await resetPassword(forgotEmail);
                   setResetLinkSentTo(forgotEmail);
                 } catch (err) {
-                  toast.error(err.message || "Failed to send reset email. Please try again.");
+                  toast.error(isConnectionError(err) ? CONNECTION_MESSAGE : err.message || "Failed to send reset email. Please try again.");
                 } finally {
                   setIsLoading(false);
                 }
@@ -297,7 +314,7 @@ export default function Login() {
       <Card>
         <CardContent className="pt-6 pb-6">
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="grid w-full grid-cols-2 mb-6">
+            <TabsList className="grid h-auto w-full grid-cols-2 mb-6">
               <TabsTrigger value="login">Log In</TabsTrigger>
               <TabsTrigger value="signup">Sign Up</TabsTrigger>
             </TabsList>

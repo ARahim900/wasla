@@ -1,4 +1,6 @@
 import { supabase } from '@/lib/supabase';
+import { localDateString } from '@/lib/dates';
+import { isInvoiceOverdue } from '@/lib/status';
 
 // Check if we're in demo mode (no real Supabase configured)
 const isDemoMode = !import.meta.env.VITE_SUPABASE_URL ||
@@ -510,7 +512,7 @@ function createSupabaseEntityHandler(tableName) {
 // falls back to a client-side sum over a slim fetch — so the app behaves exactly
 // as before until the migration is applied, then upgrades automatically.
 function computeInvoiceMetrics(rows) {
-  const today = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
+  const today = localDateString();
   const year = today.slice(0, 4);
   const m = { revenueYtd: 0, overdueCount: 0, totalBilled: 0, totalPaid: 0, totalOutstanding: 0 };
   for (const inv of rows || []) {
@@ -526,7 +528,7 @@ function computeInvoiceMetrics(rows) {
       if (status === 'paid') m.totalPaid += total;
       else m.totalOutstanding += total;
     }
-    if (status !== 'paid' && status !== 'cancelled' && status !== 'draft' && inv.due_date && inv.due_date < today) {
+    if (isInvoiceOverdue(inv, today)) {
       m.overdueCount += 1;
     }
   }

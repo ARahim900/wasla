@@ -4,17 +4,13 @@
  * Version 6.0 - Security fixes, consistency improvements, and enhanced features
  */
 
-import { LOGO_URL } from "@/lib/brand";
+import { COMPANY, LOGO_URL } from '@/lib/brand';
 
 class InspectionReportGenerator {
   constructor() {
     this.config = {
       company: {
-        name: 'Wasla Property Solutions',
-        nameAr: 'وصلة للحلول العقارية',
-        registration: '1068375',
-        email: 'info@waslaoman.com',
-        phone: '+968 90699799',
+        ...COMPANY,
         logo: LOGO_URL,
         placeholderImage: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="400" height="150" viewBox="0 0 400 150"%3E%3Crect fill="%23f3f4f6" width="400" height="150"/%3E%3Ctext x="50%25" y="50%25" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="14" fill="%239ca3af"%3EImage Not Available%3C/text%3E%3C/svg%3E'
       }
