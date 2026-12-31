@@ -30,6 +30,6 @@ export default async function handler(req, res) {
     return respond(200, 'success', 'Database pinged successfully');
   } catch (error) {
     console.error('Database health check failed:', error);
-    return respond(503, 'error', `Database unreachable: ${error.message}`);
+    return respond(503, 'error', 'Database health check failed');
   }
 }

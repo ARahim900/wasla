@@ -392,7 +392,7 @@ export default function InspectionForm() {
         // Edits made while this save was running are still waiting for the retry.
         const latest = inspectionRef.current;
         const latestPayload = preparePayload(latest);
-        if (JSON.stringify(latestPayload) !== lastSavedJsonRef.current) {
+        if (!discardOnLeaveRef.current && JSON.stringify(latestPayload) !== lastSavedJsonRef.current) {
           writeDraft(latest.id || null, latestPayload);
         }
         // The list may already be on screen if this save finished after leaving.
@@ -438,19 +438,24 @@ export default function InspectionForm() {
 
   // The report reads the saved record, so pending edits must be saved first.
   const saveBeforeReport = async () => {
-    clearTimeout(autosaveTimerRef.current);
-    while (autosaveBusyRef.current) {
-      await new Promise((r) => setTimeout(r, 100));
-    }
-    if (conflictRef.current) {
-      setConflictDialogOpen(true);
+    // Loops because the user can keep typing while a save is running.
+    while (autosaveBusyRef.current || hasPendingEdits()) {
+      if (conflictRef.current) {
+        setConflictDialogOpen(true);
+        return false;
+      }
+      if (autosaveBusyRef.current) {
+        await new Promise((r) => setTimeout(r, 100));
+        continue;
+      }
+      clearTimeout(autosaveTimerRef.current);
+      if (await runAutosave()) continue;
+      if (!conflictRef.current) {
+        toast.error("Couldn't save your latest changes, so the report wasn't opened. Please try again.");
+      }
       return false;
     }
-    if (!hasPendingEdits() || (await runAutosave())) return true;
-    if (!conflictRef.current) {
-      toast.error("Couldn't save your latest changes, so the report wasn't opened. Please try again.");
-    }
-    return false;
+    return true;
   };
 
   const handleCancel = () => {

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useRef, useEffect, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Client, Inspection, Invoice, Property } from "@/api/entities";
 import { Button } from "@/components/ui/button";
@@ -26,6 +26,7 @@ export default function Clients() {
   const [editingClient, setEditingClient] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
   const [deletingClient, setDeletingClient] = useState(null);
+  const deleteRequestRef = useRef(null);
   const [linkedCounts, setLinkedCounts] = useState({ properties: 0, inspections: 0 });
 
   // React Query caches these across navigations (no refetch storm on every
@@ -138,11 +139,14 @@ export default function Clients() {
   // Invoices only store the client's id, so deleting a billed client would leave
   // them as "Unknown Client". Those clients are kept.
   const handleAskDelete = async (client) => {
+    deleteRequestRef.current = client.id;
     try {
       const query = { client_id: client.id };
       const [invoices, inspections, properties] = await Promise.all([
         Invoice.count(query), Inspection.count(query), Property.count(query),
       ]);
+      // Another client was chosen while this one was being checked.
+      if (deleteRequestRef.current !== client.id) return;
       if (invoices > 0) {
         toast.error(`${client.name} has ${invoices} invoice${invoices === 1 ? "" : "s"} and can't be deleted, because the invoices would lose their client.`);
         return;

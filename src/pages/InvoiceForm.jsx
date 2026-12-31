@@ -484,7 +484,7 @@ export default function InvoiceForm() {
                   onChange={(e) => handleFieldChange("tax_rate", e.target.value)}
                   disabled={isLocked}
                 />
-                <p className="text-xs text-muted-foreground">Enter 0 if VAT doesn&apos;t apply.</p>
+                <p className="text-base sm:text-xs text-muted-foreground">Enter 0 if VAT doesn&apos;t apply.</p>
               </div>
             </div>
             

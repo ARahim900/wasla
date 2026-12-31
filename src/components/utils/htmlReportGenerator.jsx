@@ -1103,6 +1103,14 @@ class InspectionReportGenerator {
                 border-top: 1px solid var(--brand-grey-200);
                 padding-top: 8px;
             }
+            /* Long locations wrap onto their own line. */
+            .finding-head {
+                grid-template-columns: 1fr auto;
+            }
+            .finding-loc {
+                grid-column: 1 / -1;
+                white-space: normal;
+            }
             /* Signature blocks stack instead of sitting side by side. */
             .signature-grid {
                 grid-template-columns: 1fr;
