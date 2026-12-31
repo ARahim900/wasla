@@ -1,3 +1,5 @@
+import { localDateString } from "@/lib/dates";
+
 /**
  * Centralized status color mappings for the entire app.
  * Uses semantic design tokens (via Tailwind) instead of hardcoded colors.
@@ -41,3 +43,15 @@ export const chartStatusColors = {
   cancelled: "#ef4444",   // red-500
   other: "#8b5cf6",       // violet-500
 };
+
+/**
+ * An invoice is overdue once it has been issued, is still unpaid, and its due
+ * date has passed. Drafts were never sent, and an invoice due today is still on
+ * time. Dates are compared as YYYY-MM-DD strings to avoid timezone shifts.
+ * Keep in step with get_invoice_metrics() in supabase/migrations.
+ */
+export function isInvoiceOverdue(invoice, today = localDateString()) {
+  if (!invoice?.due_date) return false;
+  if (["draft", "paid", "cancelled"].includes(invoice.status)) return false;
+  return String(invoice.due_date).slice(0, 10) < today;
+}

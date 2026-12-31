@@ -1,6 +1,7 @@
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -22,6 +23,7 @@ import { Inspection, Property, Client, ConflictError } from "@/api/entities";
 import { DeleteFile } from "@/api/integrations";
 import AreaCard from "../components/inspections/AreaCard";
 import { createPageUrl } from "@/utils";
+import { localDateString } from "@/lib/dates";
 import PDFExportButton from "../components/inspections/PDFExportButton";
 import { RATE_PER_SQM, calculateInspectionFee, formatPropertyType } from "@/lib/pricing";
 
@@ -138,6 +140,7 @@ const clearDraft = (id) => {
 export default function InspectionForm() {
   const navigate = useNavigate();
   const location = useLocation();
+  const queryClient = useQueryClient();
 
   const [inspection, setInspection] = useState(null);
   // Loaded for find-or-create resolution on save (no UI dropdowns).
@@ -167,6 +170,8 @@ export default function InspectionForm() {
   const autosaveBusyRef = useRef(false);
   const submittingRef = useRef(false);
   const conflictRef = useRef(false);
+  const mountedRef = useRef(false);
+  const discardOnLeaveRef = useRef(false);
 
   useEffect(() => {
     inspectionRef.current = inspection;
@@ -259,7 +264,7 @@ export default function InspectionForm() {
             property_type: "villa",
             area_sqm: "",
             inspector_name: "",
-            inspection_date: new Date().toISOString().split("T")[0],
+            inspection_date: localDateString(),
             inspection_type: "pre_purchase",
             status: "scheduled",
             areas: [{ id: crypto.randomUUID(), name: "General", items: [] }],
@@ -285,7 +290,7 @@ export default function InspectionForm() {
             property_type: "villa",
             area_sqm: "",
             inspector_name: "",
-            inspection_date: new Date().toISOString().split("T")[0],
+            inspection_date: localDateString(),
             inspection_type: "pre_purchase",
             status: "scheduled",
             areas: [{ id: crypto.randomUUID(), name: "General", items: [] }],
@@ -323,14 +328,14 @@ export default function InspectionForm() {
   // Background autosave engine. Persists raw form state (no validation, no
   // client/property resolution — those stay on the explicit Save). A brand-new
   // form is created in the DB on first meaningful input, then updated in place.
-  const runAutosave = useCallback(async (snapshotJson) => {
+  const runAutosave = useCallback(async () => {
     const current = inspectionRef.current;
-    if (!current || submittingRef.current || conflictRef.current) return;
+    if (!current || submittingRef.current || conflictRef.current) return false;
     if (autosaveBusyRef.current) {
       // A save is still in flight (slow connection) — retry shortly rather
       // than dropping these changes on the floor.
-      autosaveTimerRef.current = setTimeout(() => runAutosave(snapshotJson), AUTOSAVE_DELAY_MS);
-      return;
+      autosaveTimerRef.current = setTimeout(() => runAutosave(), AUTOSAVE_DELAY_MS);
+      return false;
     }
 
     // Don't create empty rows from a form nobody has touched meaningfully.
@@ -338,7 +343,8 @@ export default function InspectionForm() {
       (current.client_name || "").trim() ||
       (current.property_address || "").trim() ||
       (current.areas || []).some((a) => (a.items || []).length > 0);
-    if (!current.id && !hasContent) return;
+    if (!current.id && !hasContent) return false;
+    if (JSON.stringify(preparePayload(current)) === lastSavedJsonRef.current) return true;
 
     autosaveBusyRef.current = true;
     setAutosave({ state: "saving", at: null });
@@ -356,14 +362,22 @@ export default function InspectionForm() {
         const created = await Inspection.create(payload);
         if (created?.id) {
           if (created.updated_at) lastUpdatedAtRef.current = created.updated_at;
+          // Set the ref directly as well: once the form has unmounted, state no
+          // longer reaches it, and a queued retry would insert a duplicate row.
+          if (inspectionRef.current && !inspectionRef.current.id) {
+            inspectionRef.current = { ...inspectionRef.current, id: created.id };
+          }
           setInspection((prev) => (prev && !prev.id ? { ...prev, id: created.id } : prev));
           // Reflect the new id in the URL without remounting the form, so a
           // refresh resumes this draft instead of starting a duplicate.
-          window.history.replaceState(
-            window.history.state,
-            "",
-            createPageUrl(`InspectionForm?id=${created.id}`)
-          );
+          // Skipped after leaving the form, when the URL belongs to another page.
+          if (mountedRef.current) {
+            window.history.replaceState(
+              window.history.state,
+              "",
+              createPageUrl(`InspectionForm?id=${created.id}`)
+            );
+          }
         }
       }
       clearDraft(current.id || null);
@@ -374,6 +388,17 @@ export default function InspectionForm() {
       // otherwise leave a stale baseline and trigger a redundant autosave.
       lastSavedJsonRef.current = JSON.stringify(payload);
       setAutosave({ state: "saved", at: new Date() });
+      if (!mountedRef.current) {
+        // Edits made while this save was running are still waiting for the retry.
+        const latest = inspectionRef.current;
+        const latestPayload = preparePayload(latest);
+        if (!discardOnLeaveRef.current && JSON.stringify(latestPayload) !== lastSavedJsonRef.current) {
+          writeDraft(latest.id || null, latestPayload);
+        }
+        // The list may already be on screen if this save finished after leaving.
+        queryClient.invalidateQueries({ queryKey: ["inspections"] });
+      }
+      return true;
     } catch (err) {
       console.error("Autosave failed:", err);
       // Keep a local copy of whatever failed to reach the server.
@@ -382,12 +407,61 @@ export default function InspectionForm() {
       if (err instanceof ConflictError) {
         toast.error("This inspection was changed somewhere else (another tab or user).");
         enterConflict();
+      } else if (!mountedRef.current) {
+        toast.error("Your last inspection edits couldn't be saved. They're kept on this device: reopen the inspection to restore them.");
       }
       setAutosave({ state: "error", at: null });
+      return false;
     } finally {
       autosaveBusyRef.current = false;
     }
-  }, [enterConflict]);
+  }, [enterConflict, queryClient]);
+
+  const hasPendingEdits = () => {
+    const current = inspectionRef.current;
+    return Boolean(current) && JSON.stringify(preparePayload(current)) !== lastSavedJsonRef.current;
+  };
+
+  // Leaving through the app's own links doesn't fire beforeunload, so save any
+  // edits still waiting on the autosave delay instead of dropping them.
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      clearTimeout(autosaveTimerRef.current);
+      if (discardOnLeaveRef.current || submittingRef.current || !hasPendingEdits()) return;
+      const current = inspectionRef.current;
+      writeDraft(current.id || null, preparePayload(current));
+      runAutosave();
+    };
+  }, [runAutosave]);
+
+  // The report reads the saved record, so pending edits must be saved first.
+  const saveBeforeReport = async () => {
+    // Loops because the user can keep typing while a save is running.
+    while (autosaveBusyRef.current || hasPendingEdits()) {
+      if (conflictRef.current) {
+        setConflictDialogOpen(true);
+        return false;
+      }
+      if (autosaveBusyRef.current) {
+        await new Promise((r) => setTimeout(r, 100));
+        continue;
+      }
+      clearTimeout(autosaveTimerRef.current);
+      if (await runAutosave()) continue;
+      if (!conflictRef.current) {
+        toast.error("Couldn't save your latest changes, so the report wasn't opened. Please try again.");
+      }
+      return false;
+    }
+    return true;
+  };
+
+  const handleCancel = () => {
+    discardOnLeaveRef.current = true;
+    navigate(createPageUrl("Inspections"));
+  };
 
   useEffect(() => {
     if (isLoading || !inspection || isSaving || conflict) return;
@@ -395,8 +469,12 @@ export default function InspectionForm() {
     if (snapshotJson === lastSavedJsonRef.current) return;
 
     setAutosave((prev) => (prev.state === "saving" ? prev : { state: "pending", at: null }));
-    autosaveTimerRef.current = setTimeout(() => runAutosave(snapshotJson), AUTOSAVE_DELAY_MS);
-    return () => clearTimeout(autosaveTimerRef.current);
+    clearTimeout(autosaveTimerRef.current);
+    const timer = setTimeout(() => runAutosave(), AUTOSAVE_DELAY_MS);
+    autosaveTimerRef.current = timer;
+    // Clears only its own timer: on leaving the form, the ref may already hold
+    // the retry that saves the last edits.
+    return () => clearTimeout(timer);
   }, [inspection, isLoading, isSaving, conflict, runAutosave]);
 
   // Warn before the tab closes with edits that haven't reached the server,
@@ -926,12 +1004,13 @@ export default function InspectionForm() {
                 size="default"
                 showIcon={true}
                 label="View Report"
+                onBeforeOpen={saveBeforeReport}
               />
             )}
             <Button
               type="button"
               variant="secondary"
-              onClick={() => navigate(createPageUrl("Inspections"))}
+              onClick={handleCancel}
               className="w-full sm:w-auto"
             >
               Cancel

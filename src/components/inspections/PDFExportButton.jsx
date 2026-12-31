@@ -5,10 +5,10 @@ import { FileText } from "lucide-react";
 import { toast } from "sonner";
 import { createPageUrl } from "@/utils";
 
-export default function PDFExportButton({ inspection, client, property, disabled = false, variant = "outline", size = "sm", showIcon = true, label = "View Report" }) {
+export default function PDFExportButton({ inspection, client, property, disabled = false, variant = "outline", size = "sm", showIcon = true, label = "View Report", onBeforeOpen }) {
   const navigate = useNavigate();
 
-  const handleViewReport = () => {
+  const handleViewReport = async () => {
     if (!inspection) {
       toast.error("No inspection data available.");
       return;
@@ -21,6 +21,8 @@ export default function PDFExportButton({ inspection, client, property, disabled
       toast.error("Client name is required to generate the report.");
       return;
     }
+    // Lets the form save pending edits first; a false result keeps the user there.
+    if (onBeforeOpen && !(await onBeforeOpen())) return;
     navigate(createPageUrl(`InspectionReport?id=${inspection.id}`));
   };
 
@@ -28,6 +30,7 @@ export default function PDFExportButton({ inspection, client, property, disabled
 
   return (
     <Button
+      type="button"
       onClick={handleViewReport}
       disabled={disabled || !inspection.id}
       variant={variant}

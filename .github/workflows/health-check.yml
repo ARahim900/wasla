@@ -1,0 +1,18 @@
+name: Health check
+
+# GitHub emails the repository owner when a scheduled run fails, so an outage of
+# the app or its database is noticed the same day.
+on:
+  schedule:
+    - cron: "23 4,16 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check that the app can reach its database
+        run: curl --fail-with-body --silent --show-error --max-time 30 --retry 3 --retry-delay 20 https://waslapro.vercel.app/api/keep-alive

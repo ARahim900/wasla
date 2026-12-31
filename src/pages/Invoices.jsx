@@ -12,7 +12,7 @@ import { format } from "date-fns";
 import { useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { toast } from "sonner";
-import { getInvoiceStatusColor } from "@/lib/status";
+import { getInvoiceStatusColor, isInvoiceOverdue } from "@/lib/status";
 import MetricCard from "../components/dashboard/MetricCard";
 import Pagination from "../components/ui/Pagination";
 
@@ -65,17 +65,6 @@ export default function Invoices() {
 
   const clientsMap = useMemo(() => new Map(clients.map(c => [c.id, c])), [clients]);
 
-  // null due_date or unparseable date should never be flagged overdue —
-  // `new Date(null) < new Date()` is true (1970 < now), which silently
-  // mis-categorizes legacy/imported rows.
-  const computeIsOverdue = (invoice) => {
-    if (invoice.status === 'paid' || invoice.status === 'cancelled') return false;
-    if (!invoice.due_date) return false;
-    const due = new Date(invoice.due_date);
-    if (isNaN(due.getTime())) return false;
-    return due < new Date();
-  };
-
   const filteredInvoices = useMemo(() => {
     const needle = searchTerm.trim().toLowerCase();
     return invoices.filter(invoice => {
@@ -84,7 +73,7 @@ export default function Invoices() {
         (client?.name ?? "").toLowerCase().includes(needle) ||
         (invoice.invoice_number ?? "").toLowerCase().includes(needle);
 
-      const isOverdue = computeIsOverdue(invoice);
+      const isOverdue = isInvoiceOverdue(invoice);
       const effectiveStatus = isOverdue ? 'overdue' : invoice.status;
       const matchesStatus = statusFilter === "all" || effectiveStatus === statusFilter;
 
@@ -117,7 +106,7 @@ export default function Invoices() {
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-6">
         <MetricCard
-          title="Total Revenue"
+          title="Total Billed"
           value={money(metrics?.totalBilled)}
           icon={DollarSign}
           iconTone="emerald"
@@ -163,7 +152,7 @@ export default function Invoices() {
             {filteredInvoices.length > 0 ? (
               paginatedInvoices.map((invoice) => {
                 const client = clientsMap.get(invoice.client_id);
-                const isOverdue = computeIsOverdue(invoice);
+                const isOverdue = isInvoiceOverdue(invoice);
                 const status = isOverdue ? 'overdue' : invoice.status;
 
                 return (
