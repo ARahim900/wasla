@@ -344,6 +344,7 @@ export default function InspectionForm() {
       (current.property_address || "").trim() ||
       (current.areas || []).some((a) => (a.items || []).length > 0);
     if (!current.id && !hasContent) return false;
+    if (JSON.stringify(preparePayload(current)) === lastSavedJsonRef.current) return true;
 
     autosaveBusyRef.current = true;
     setAutosave({ state: "saving", at: null });
@@ -387,8 +388,16 @@ export default function InspectionForm() {
       // otherwise leave a stale baseline and trigger a redundant autosave.
       lastSavedJsonRef.current = JSON.stringify(payload);
       setAutosave({ state: "saved", at: new Date() });
-      // The list may already be on screen if this save finished after leaving.
-      if (!mountedRef.current) queryClient.invalidateQueries({ queryKey: ["inspections"] });
+      if (!mountedRef.current) {
+        // Edits made while this save was running are still waiting for the retry.
+        const latest = inspectionRef.current;
+        const latestPayload = preparePayload(latest);
+        if (JSON.stringify(latestPayload) !== lastSavedJsonRef.current) {
+          writeDraft(latest.id || null, latestPayload);
+        }
+        // The list may already be on screen if this save finished after leaving.
+        queryClient.invalidateQueries({ queryKey: ["inspections"] });
+      }
       return true;
     } catch (err) {
       console.error("Autosave failed:", err);
@@ -455,8 +464,12 @@ export default function InspectionForm() {
     if (snapshotJson === lastSavedJsonRef.current) return;
 
     setAutosave((prev) => (prev.state === "saving" ? prev : { state: "pending", at: null }));
-    autosaveTimerRef.current = setTimeout(() => runAutosave(), AUTOSAVE_DELAY_MS);
-    return () => clearTimeout(autosaveTimerRef.current);
+    clearTimeout(autosaveTimerRef.current);
+    const timer = setTimeout(() => runAutosave(), AUTOSAVE_DELAY_MS);
+    autosaveTimerRef.current = timer;
+    // Clears only its own timer: on leaving the form, the ref may already hold
+    // the retry that saves the last edits.
+    return () => clearTimeout(timer);
   }, [inspection, isLoading, isSaving, conflict, runAutosave]);
 
   // Warn before the tab closes with edits that haven't reached the server,
