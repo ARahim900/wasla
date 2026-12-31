@@ -11,8 +11,12 @@ import {
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB Supabase bucket limit — checked AFTER compression
 const MAX_SOURCE_SIZE = 40 * 1024 * 1024; // refuse to decode anything beyond this
-const TARGET_SIZE = 1.2 * 1024 * 1024; // aim for ~1.2 MB so the bucket holds far more photos
-const QUALITY_STEPS = [0.8, 0.65, 0.5]; // step quality down until under target
+const TARGET_SIZE = 500 * 1024; // step quality down only for photos still above this
+const SKIP_SIZE = 50 * 1024; // already small enough to store as is
+// Reports show photos about 5 cm wide, so 1280 px still prints sharply. Keep
+// JPEG: browsers embed WebP uncompressed when saving a report as PDF.
+const MAX_DIM = 1280;
+const QUALITY_STEPS = [0.7, 0.6, 0.5];
 
 // Common phone/desktop screenshot resolutions
 const SCREENSHOT_DIMS = new Set([
@@ -57,13 +61,12 @@ const canvasToBlob = (canvas, quality) =>
 class UndecodableImageError extends Error {}
 
 const compressImage = async (file) => {
-  if (file.size < 500 * 1024) return file; // Skip if already small
+  if (file.size < SKIP_SIZE) return file;
 
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = async () => {
       URL.revokeObjectURL(img.src);
-      const MAX_DIM = 2048;
       let { width, height } = img;
       if (width > MAX_DIM || height > MAX_DIM) {
         const ratio = Math.min(MAX_DIM / width, MAX_DIM / height);
