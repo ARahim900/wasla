@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Client, Inspection, Invoice, Property } from "@/api/entities";
+import { Client, Inspection, Invoice, Property, PermissionError } from "@/api/entities";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -130,7 +130,7 @@ export default function Clients() {
       }
     } catch (error) {
       console.error("Error saving client:", error);
-      toast.error("Failed to save client.");
+      toast.error(error instanceof PermissionError ? error.message : "Failed to save client.");
     } finally {
       setIsSaving(false);
     }
@@ -173,7 +173,7 @@ export default function Clients() {
       refreshClients();
     } catch (error) {
       console.error("Error deleting client:", error);
-      toast.error("Failed to delete client.");
+      toast.error(error instanceof PermissionError ? error.message : "Failed to delete client.");
     } finally {
       setDeletingClient(null);
     }
@@ -222,7 +222,7 @@ export default function Clients() {
                       </div>
 
                       <div className="flex gap-1 self-end sm:self-start flex-shrink-0">
-                        <Button variant="outline" size="sm" onClick={() => handleView(client)}>
+                        <Button variant="outline" size="sm" onClick={() => handleView(client)} aria-label={`View ${client.name}`}>
                           <Eye className="w-4 h-4" />
                         </Button>
                         <Button variant="ghost" size="icon" onClick={() => handleAskDelete(client)} aria-label={`Delete ${client.name}`} className="text-destructive hover:text-destructive/80">

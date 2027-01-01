@@ -48,6 +48,9 @@ export default function TeamAccessCard() {
     }
   };
 
+  // Without the allowed-emails table, anyone can register and this card would mislead.
+  if (isError) return null;
+
   return (
     <Card>
       <CardHeader className="pb-4">
@@ -81,13 +84,7 @@ export default function TeamAccessCard() {
           </Button>
         </form>
 
-        {isError ? (
-          <p className="text-base sm:text-sm text-muted-foreground">
-            Team access isn't set up yet. Apply the registration-allowlist migration
-            (<code className="text-xs">supabase/migrations/2026_07_17_registration_allowlist.sql</code>)
-            in the Supabase SQL Editor, then reload.
-          </p>
-        ) : isLoading ? (
+        {isLoading ? (
           <div className="flex items-center gap-2 text-base sm:text-sm text-muted-foreground py-2">
             <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" /> Loading allowlist…
           </div>

@@ -198,7 +198,11 @@ export default function PhotoUpload({ photos, onUpdate }) {
   };
 
   const handleFileChange = async (event) => {
-    await handleFileUpload(event.target.files);
+    const input = event.target;
+    const files = Array.from(input.files);
+    // Without this, choosing the same photo again after a failed upload does nothing.
+    input.value = "";
+    await handleFileUpload(files);
   };
 
   const handleRemove = (index) => {

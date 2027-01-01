@@ -18,6 +18,17 @@ export class ConflictError extends Error {
   }
 }
 
+// Thrown when the row is still there but the security rules ignored the write:
+// only the person who created a record, or an admin, may change or delete it.
+// Supabase reports that as zero affected rows, not as an error.
+export class PermissionError extends Error {
+  constructor(action) {
+    super(`Only the person who created this record, or an admin, can ${action} it.`);
+    this.name = 'PermissionError';
+    this.code = 'PERMISSION';
+  }
+}
+
 // Demo data storage using localStorage
 const STORAGE_PREFIX = 'wasla_demo_';
 
@@ -416,19 +427,23 @@ function createSupabaseEntityHandler(tableName) {
     },
 
     async update(id, updateData) {
-      const { data, error } = await supabase
+      const { data: rows, error } = await supabase
         .from(tableName)
         .update({ ...updateData, updated_at: new Date().toISOString() })
         .eq('id', id)
-        .select()
-        .single();
+        .select();
 
       if (error) {
         console.error(`Failed to update ${tableName}:`, error.message);
         throw new Error(`Failed to update ${tableName}: ${error.message}`);
       }
 
-      return data;
+      if (!rows?.length) {
+        if (await this.get(id)) throw new PermissionError('change');
+        throw new Error('This record no longer exists.');
+      }
+
+      return rows[0];
     },
 
     // Optimistic-concurrency update: only writes when the row's updated_at
@@ -449,6 +464,8 @@ function createSupabaseEntityHandler(tableName) {
       }
 
       if (!data || data.length === 0) {
+        const current = await this.get(id);
+        if (current?.updated_at === expectedUpdatedAt) throw new PermissionError('change');
         throw new ConflictError(`Conflict updating ${tableName} ${id}: record changed since it was last read`);
       }
 
@@ -456,15 +473,18 @@ function createSupabaseEntityHandler(tableName) {
     },
 
     async delete(id) {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from(tableName)
         .delete()
-        .eq('id', id);
+        .eq('id', id)
+        .select('id');
 
       if (error) {
         console.error(`Failed to delete ${tableName}:`, error.message);
         throw new Error(`Failed to delete ${tableName}: ${error.message}`);
       }
+
+      if (!data?.length && await this.get(id)) throw new PermissionError('delete');
     },
 
     async deleteMany(queryObj) {

@@ -19,7 +19,7 @@ import {
 import { ArrowLeft, Save, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
-import { Inspection, Property, Client, ConflictError } from "@/api/entities";
+import { Inspection, Property, Client, ConflictError, PermissionError } from "@/api/entities";
 import { DeleteFile } from "@/api/integrations";
 import AreaCard from "../components/inspections/AreaCard";
 import { createPageUrl } from "@/utils";
@@ -407,6 +407,9 @@ export default function InspectionForm() {
       if (err instanceof ConflictError) {
         toast.error("This inspection was changed somewhere else (another tab or user).");
         enterConflict();
+      } else if (err instanceof PermissionError) {
+        // Fixed id: autosave retries on every edit and must not stack messages.
+        toast.error(err.message, { id: "inspection-permission" });
       } else if (!mountedRef.current) {
         toast.error("Your last inspection edits couldn't be saved. They're kept on this device: reopen the inspection to restore them.");
       }

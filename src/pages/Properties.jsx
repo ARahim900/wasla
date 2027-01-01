@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Property, Client } from "@/api/entities";
+import { Property, Client, PermissionError } from "@/api/entities";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -124,7 +124,7 @@ export default function Properties() {
       closeForm();
     } catch (error) {
       console.error("Error saving property:", error);
-      toast.error(`Failed to save property: ${error.message}`);
+      toast.error(error instanceof PermissionError ? error.message : `Failed to save property: ${error.message}`);
     } finally {
       setIsSaving(false);
     }
@@ -144,7 +144,7 @@ export default function Properties() {
       refreshProperties();
     } catch (error) {
       console.error("Error deleting property:", error);
-      toast.error(`Failed to delete property: ${error.message}`);
+      toast.error(error instanceof PermissionError ? error.message : `Failed to delete property: ${error.message}`);
     } finally {
       setDeletingProperty(null);
     }
@@ -196,13 +196,13 @@ export default function Properties() {
                         <p className="text-xs md:text-sm text-muted-foreground mt-1 line-clamp-2">{property.address}</p>
                       </div>
                       <div className="flex gap-1 flex-shrink-0 ms-2">
-                        <Button variant="ghost" size="icon" onClick={() => handleView(property)}>
+                        <Button variant="ghost" size="icon" onClick={() => handleView(property)} aria-label={`View ${property.address}`}>
                           <Eye className="w-4 h-4" />
                         </Button>
-                        <Button variant="ghost" size="icon" onClick={() => handleEdit(property)}>
+                        <Button variant="ghost" size="icon" onClick={() => handleEdit(property)} aria-label={`Edit ${property.address}`}>
                           <Edit2 className="w-4 h-4" />
                         </Button>
-                        <Button variant="ghost" size="icon" onClick={() => setDeletingProperty(property)} className="text-destructive hover:text-destructive/80">
+                        <Button variant="ghost" size="icon" onClick={() => setDeletingProperty(property)} aria-label={`Delete ${property.address}`} className="text-destructive hover:text-destructive/80">
                           <Trash2 className="w-4 h-4" />
                         </Button>
                       </div>

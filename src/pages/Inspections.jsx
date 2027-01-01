@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Inspection, Property, Client } from "@/api/entities";
+import { Inspection, Property, Client, PermissionError } from "@/api/entities";
 import { DeleteFile } from "@/api/integrations";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -77,7 +77,7 @@ export default function Inspections() {
       queryClient.setQueryData(key, previous);
       queryClient.invalidateQueries({ queryKey: ["inspections"] });
       console.error("Error updating inspection status:", error);
-      toast.error("Failed to update inspection status");
+      toast.error(error instanceof PermissionError ? error.message : "Failed to update inspection status");
     }
   };
 
@@ -90,6 +90,8 @@ export default function Inspections() {
       // operation (via the outer catch) rather than deleting the row and
       // silently orphaning every photo.
       const inspection = await Inspection.get(inspectionId);
+      // Delete the record first: if that is refused or fails, its photos must stay.
+      await Inspection.delete(inspectionId);
       let photoFailures = 0;
       if (inspection) {
         const photoRefs = [];
@@ -105,7 +107,6 @@ export default function Inspections() {
         }
       }
 
-      await Inspection.delete(inspectionId);
       if (photoFailures > 0) {
         toast.warning(`Inspection deleted, but ${photoFailures} photo${photoFailures > 1 ? 's' : ''} could not be removed from storage.`);
       } else {
