@@ -609,12 +609,15 @@ export default function InspectionForm() {
     }
     // Text that is not a number (e.g. a name) is never stored as the phone.
     const phone = isPhoneNumber(clientPhone) ? clientPhone.trim() : null;
-    const match = pool.find(c => norm(c.name) === norm(trimmedName));
+    const sameName = pool.filter(c => norm(c.name) === norm(trimmedName));
+    // Two clients can share a name: stay with the one already linked.
+    const match = sameName.find(c => c.id === linkedClient?.id) || sameName[0];
     if (match) {
       // The form shows the linked client's number, so a different one is a
-      // correction. For any other client, only fill a missing or unusable one.
+      // correction. Otherwise only fill a missing or unusable number, and only
+      // when the name points to a single client.
       const isCorrection = linkedClient?.id === match.id && phone !== linkedClient.phone?.trim();
-      if (phone && phone !== match.phone && (isCorrection || !isPhoneNumber(match.phone))) {
+      if (phone && phone !== match.phone && (isCorrection || (sameName.length === 1 && !isPhoneNumber(match.phone)))) {
         try {
           return await Client.update(match.id, { phone });
         } catch (err) {

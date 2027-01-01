@@ -1586,7 +1586,12 @@ ${resultFlagBanner}
 
     if (data.affectedAreas && data.affectedAreas.length > 0) {
       data.affectedAreas.forEach((area, areaIndex) => {
-        const itemCount = (area.items || []).length;
+        const naItems = (area.items || []).filter(i => i.status === 'N/A').length;
+        const inspectedItems = (area.items || []).length - naItems;
+        const areaMeta = [
+          (inspectedItems > 0 || naItems === 0) && `${inspectedItems} ${inspectedItems === 1 ? 'item' : 'items'} inspected`,
+          naItems > 0 && `${naItems} not applicable`,
+        ].filter(Boolean).join(' \u2022 ');
         const worst = this.worstStatus((area.items || []).map(i => i.status));
         const summaryChip = `<span class="${this.statusClass(worst)}">${this.escapeHTML(worst)}</span>`;
         const areaNumber = String(areaIndex + 1).padStart(2, '0');
@@ -1597,7 +1602,7 @@ ${resultFlagBanner}
                     <span class="area-number">${areaNumber}</span>
                     <div>
                         <div class="area-name">${this.escapeHTML(area.name)}</div>
-                        <div class="area-meta">${itemCount} ${itemCount === 1 ? 'item' : 'items'} inspected</div>
+                        <div class="area-meta">${areaMeta}</div>
                     </div>
                     <span class="area-summary">${summaryChip}</span>
                 </div>
