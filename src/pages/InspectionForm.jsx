@@ -25,6 +25,7 @@ import AreaCard from "../components/inspections/AreaCard";
 import { createPageUrl } from "@/utils";
 import { localDateString } from "@/lib/dates";
 import PDFExportButton from "../components/inspections/PDFExportButton";
+import { isPhoneNumber, PHONE_MESSAGE } from "@/lib/phone";
 import { RATE_PER_SQM, calculateInspectionFee, formatPropertyType } from "@/lib/pricing";
 
 const norm = (s) => (s || "").trim().toLowerCase();
@@ -606,20 +607,29 @@ export default function InspectionForm() {
     } catch (err) {
       console.warn("Could not refresh clients before save:", err?.message);
     }
-    const match = pool.find(c => norm(c.name) === norm(trimmedName));
+    // Text that is not a number (e.g. a name) is never stored as the phone.
+    const phone = isPhoneNumber(clientPhone) ? clientPhone.trim() : null;
+    const sameName = pool.filter(c => norm(c.name) === norm(trimmedName));
+    // Two clients can share a name: stay with the one already linked.
+    const match = sameName.find(c => c.id === linkedClient?.id) || sameName[0];
     if (match) {
-      if (clientPhone && !match.phone) {
+      // The form shows the linked client's number, so a different one is a
+      // correction. Otherwise only fill a missing or unusable number, and only
+      // when the name points to a single client.
+      const isCorrection = linkedClient?.id === match.id && phone !== linkedClient.phone?.trim();
+      if (phone && phone !== match.phone && (isCorrection || (sameName.length === 1 && !isPhoneNumber(match.phone)))) {
         try {
-          await Client.update(match.id, { phone: clientPhone.trim() });
+          return await Client.update(match.id, { phone });
         } catch (err) {
-          console.warn("Could not backfill client phone:", err?.message);
+          console.warn("Could not save client phone:", err?.message);
+          toast.warning(`Client phone was not changed. ${err?.message || ""}`.trim());
         }
       }
       return match;
     }
     const created = await Client.create({
       name: trimmedName,
-      phone: clientPhone ? clientPhone.trim() : null,
+      phone,
     });
     setClients(prev => [...prev, created]);
     return created;
@@ -804,6 +814,7 @@ export default function InspectionForm() {
     && !clients.some(c => norm(c.name) === norm(trimmedClientName));
   const willCreateProperty = trimmedAddress.length > 0
     && !properties.some(p => norm(p.address) === norm(trimmedAddress));
+  const phoneInvalid = Boolean(inspection.client_phone?.trim()) && !isPhoneNumber(inspection.client_phone);
 
   return (
     <div>
@@ -854,7 +865,12 @@ export default function InspectionForm() {
                 placeholder="+968 9123 4567"
                 className="w-full h-11 text-base"
                 autoComplete="off"
+                aria-invalid={phoneInvalid}
+                aria-describedby={phoneInvalid ? "client_phone-error" : undefined}
               />
+              {phoneInvalid && (
+                <p id="client_phone-error" role="alert" className="text-xs text-destructive">{PHONE_MESSAGE}</p>
+              )}
             </div>
             <div className="space-y-2">
               <Label htmlFor="property_address">Property Address *</Label>
