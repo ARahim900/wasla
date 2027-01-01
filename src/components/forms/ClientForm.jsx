@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { isPhoneNumber, PHONE_MESSAGE } from "@/lib/phone";
 import { User, Mail, Phone, MapPin, Building2, FileText } from "lucide-react";
 
 // Sub-component to reduce repetition in the form
@@ -54,6 +55,11 @@ export default function ClientForm({ client, onSubmit, onCancel, isLoading }) {
     if (formData.email?.trim() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(formData.email)) {
       next.email = "Enter a valid email.";
     }
+    // An unchanged number from an older record never blocks the save.
+    const phone = formData.phone?.trim();
+    if (phone && phone !== client?.phone?.trim() && !isPhoneNumber(phone)) {
+      next.phone = PHONE_MESSAGE;
+    }
     return next;
   };
 
@@ -98,7 +104,7 @@ export default function ClientForm({ client, onSubmit, onCancel, isLoading }) {
           <div className="grid md:grid-cols-2 gap-6">
             <FormField id="name" label="Full Name" icon={User} value={formData.name} onChange={handleChange} placeholder="Enter client's full name" required error={errors.name} />
             <FormField id="email" label="Email Address" icon={Mail} type="email" value={formData.email} onChange={handleChange} placeholder="client@example.com" error={errors.email} />
-            <FormField id="phone" label="Phone Number" icon={Phone} value={formData.phone} onChange={handleChange} placeholder="+1 (555) 123-4567" />
+            <FormField id="phone" label="Phone Number" icon={Phone} type="tel" value={formData.phone} onChange={handleChange} placeholder="+968 9123 4567" error={errors.phone} />
             <FormField id="company" label="Company" icon={Building2} value={formData.company} onChange={handleChange} placeholder="Company name" />
           </div>
           <FormField id="address" label="Address" icon={MapPin} value={formData.address} onChange={handleChange} placeholder="123 Main St, City, State 12345" />

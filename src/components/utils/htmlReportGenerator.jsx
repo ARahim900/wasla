@@ -166,7 +166,8 @@ class InspectionReportGenerator {
             }
 
             const hasIssue = status === 'Fail';
-            const hasComments = status === 'Pass' && item.comments && item.comments !== 'No additional comments';
+            const comment = (item.comments || '').trim();
+            const hasComments = Boolean(comment) && comment !== 'No additional comments';
             const hasPhotos = item.photos && item.photos.length > 0;
 
             if (hasIssue || hasComments || hasPhotos) {
