@@ -238,6 +238,11 @@ export default function Layout({ children, currentPageName }) {
         className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8"
         style={{ paddingBottom: isMobile ? `${BOTTOM_NAV_HEIGHT + 32}px` : undefined }}
       >
+        {user?.isPendingApproval && (
+          <p role="status" className="mb-6 rounded-lg border border-border bg-muted p-4 text-base sm:text-sm text-foreground">
+            Your account is waiting for approval, so you can&apos;t see or add records yet. Please contact your administrator.
+          </p>
+        )}
         {children}
       </main>
 

@@ -21,6 +21,7 @@ async function loadUserProfile(sessionUser) {
     full_name: profile?.full_name || sessionUser.user_metadata?.full_name,
     avatar: profile?.avatar || sessionUser.user_metadata?.avatar_url,
     role: profile?.role || 'user',
+    isPendingApproval: profile?.approved === false,
     phone: profile?.phone || '',
     company: profile?.company || '',
     address: profile?.address || '',
