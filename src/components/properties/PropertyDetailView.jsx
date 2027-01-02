@@ -71,19 +71,19 @@ export default function PropertyDetailView({ property, onEdit }) {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-start justify-between">
-        <div className="flex items-center gap-4">
-          <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
-            <Home className="w-8 h-8 text-primary" />
+      <div className="flex flex-col gap-4 pe-10 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+          <div className="w-12 h-12 flex-shrink-0 sm:w-16 sm:h-16 rounded-full bg-primary/10 flex items-center justify-center">
+            <Home className="w-6 h-6 sm:w-8 sm:h-8 text-primary" />
           </div>
-          <div>
-            <h2 className="text-2xl font-bold text-foreground capitalize">
+          <div className="min-w-0">
+            <h2 className="text-xl sm:text-2xl font-bold break-words text-foreground capitalize">
               {property.property_type}
             </h2>
             <p className="text-muted-foreground mt-1">{property.address}</p>
           </div>
         </div>
-        <Button onClick={onEdit} variant="outline" size="sm">
+        <Button onClick={onEdit} variant="outline" size="sm" className="self-start">
           <Edit className="w-4 h-4 mr-2" />
           Edit Property
         </Button>
@@ -154,8 +154,8 @@ export default function PropertyDetailView({ property, onEdit }) {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="flex items-center justify-between">
-                  <div>
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0 break-words">
                     <p className="font-semibold text-foreground">{client.name}</p>
                     {client.email && (
                       <p className="text-sm text-muted-foreground">{client.email}</p>
@@ -166,8 +166,10 @@ export default function PropertyDetailView({ property, onEdit }) {
                   </div>
                   <Button
                     variant="ghost"
-                    size="sm"
+                    size="icon"
+                    className="flex-shrink-0"
                     onClick={() => navigate(createPageUrl('Clients'))}
+                    aria-label="Open Clients"
                   >
                     <ExternalLink className="w-4 h-4" />
                   </Button>

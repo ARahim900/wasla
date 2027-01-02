@@ -26,6 +26,7 @@ import { createPageUrl } from "@/utils";
 import { localDateString } from "@/lib/dates";
 import PDFExportButton from "../components/inspections/PDFExportButton";
 import { isPhoneNumber, PHONE_MESSAGE } from "@/lib/phone";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { RATE_PER_SQM, calculateInspectionFee, formatPropertyType } from "@/lib/pricing";
 
 const norm = (s) => (s || "").trim().toLowerCase();
@@ -139,6 +140,7 @@ const clearDraft = (id) => {
 };
 
 export default function InspectionForm() {
+  const isMobile = useIsMobile();
   const navigate = useNavigate();
   const location = useLocation();
   const queryClient = useQueryClient();
@@ -406,7 +408,11 @@ export default function InspectionForm() {
       const latest = inspectionRef.current;
       if (latest) writeDraft(latest.id || null, preparePayload(latest));
       if (err instanceof ConflictError) {
-        toast.error("This inspection was changed somewhere else (another tab or user).");
+        // On screen, the dialog says this itself. A toast would sit over its
+        // buttons on a small phone and let taps through to them.
+        if (!mountedRef.current) {
+          toast.error("This inspection was changed somewhere else (another tab or user).");
+        }
         enterConflict();
       } else if (err instanceof PermissionError) {
         // Fixed id: autosave retries on every edit and must not stack messages.
@@ -771,7 +777,7 @@ export default function InspectionForm() {
     } catch (error) {
       console.error("Failed to save inspection:", error);
       if (error instanceof ConflictError) {
-        toast.error("This inspection was changed somewhere else (another tab or user).", { id: toastId });
+        toast.dismiss(toastId);
         enterConflict();
       } else {
         toast.error(error?.message || "Failed to save inspection.", { id: toastId });
@@ -816,10 +822,36 @@ export default function InspectionForm() {
     && !properties.some(p => norm(p.address) === norm(trimmedAddress));
   const phoneInvalid = Boolean(inspection.client_phone?.trim()) && !isPhoneNumber(inspection.client_phone);
 
+  const addAreaButton = (
+    <Button type="button" variant="outline" onClick={handleAddArea} className="w-full md:w-auto">
+      <Plus className="h-4 w-4" />
+      Add Another Area
+    </Button>
+  );
+  const secondaryActions = (
+    <>
+      {inspection.id && (
+        <PDFExportButton
+          inspection={inspection}
+          client={linkedClient}
+          property={linkedProperty}
+          variant="outline"
+          size="default"
+          showIcon={true}
+          label="View Report"
+          onBeforeOpen={saveBeforeReport}
+        />
+      )}
+      <Button type="button" variant="secondary" onClick={handleCancel}>
+        Cancel
+      </Button>
+    </>
+  );
+
   return (
     <div>
       <form onSubmit={handleSubmit} noValidate className="space-y-6">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4">
           <h1 className="text-2xl font-bold text-foreground order-2 sm:order-1">
             {inspection.id ? "Edit Inspection" : "New Inspection"}
           </h1>
@@ -827,7 +859,7 @@ export default function InspectionForm() {
             type="button"
             variant="outline"
             onClick={() => navigate(createPageUrl("Inspections"))}
-            className="w-full sm:w-auto order-1 sm:order-2"
+            className="order-1 sm:order-2"
           >
             <ArrowLeft className="mr-2 h-4 w-4" /> Back to Inspections
           </Button>
@@ -837,7 +869,7 @@ export default function InspectionForm() {
           <h2 className="text-xl font-bold mb-2 text-foreground">
             Inspection Details
           </h2>
-          <p className="text-xs text-muted-foreground mb-6">
+          <p className="text-sm sm:text-xs text-muted-foreground mb-5 sm:mb-6">
             Type the client and property details directly. New entries are added to your Clients and Properties on save; existing ones are matched by name and address.
           </p>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
@@ -852,7 +884,7 @@ export default function InspectionForm() {
                 autoComplete="off"
               />
               {willCreateClient && (
-                <p className="text-xs text-muted-foreground">New client — will be added to your Clients on save.</p>
+                <p className="text-sm sm:text-xs text-muted-foreground">New client — will be added to your Clients on save.</p>
               )}
             </div>
             <div className="space-y-2">
@@ -869,7 +901,7 @@ export default function InspectionForm() {
                 aria-describedby={phoneInvalid ? "client_phone-error" : undefined}
               />
               {phoneInvalid && (
-                <p id="client_phone-error" role="alert" className="text-xs text-destructive">{PHONE_MESSAGE}</p>
+                <p id="client_phone-error" role="alert" className="text-sm sm:text-xs text-destructive">{PHONE_MESSAGE}</p>
               )}
             </div>
             <div className="space-y-2">
@@ -883,7 +915,7 @@ export default function InspectionForm() {
                 autoComplete="off"
               />
               {willCreateProperty && (
-                <p className="text-xs text-muted-foreground">New property — will be added to your Properties on save.</p>
+                <p className="text-sm sm:text-xs text-muted-foreground">New property — will be added to your Properties on save.</p>
               )}
             </div>
             <div className="space-y-2">
@@ -916,7 +948,7 @@ export default function InspectionForm() {
                 placeholder="e.g. 350"
                 className="w-full h-11 text-base"
               />
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm sm:text-xs text-muted-foreground">
                 Drives the invoice fee — measure on site if it differs from the listing.
               </p>
             </div>
@@ -962,7 +994,7 @@ export default function InspectionForm() {
 
           {(areaNum > 0 && ratePerSqm > 0) && (
             <div className="mt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 rounded-md border bg-muted/40 px-3 py-2">
-              <div className="text-xs text-muted-foreground">
+              <div className="text-sm sm:text-xs text-muted-foreground">
                 Estimated invoice ({formatPropertyType(inspection.property_type)}: {ratePerSqm.toFixed(3)} OMR/m² × {areaNum} m²)
               </div>
               <div className="text-sm font-semibold text-foreground">
@@ -983,28 +1015,29 @@ export default function InspectionForm() {
           ))}
         </div>
 
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-6">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={handleAddArea}
-            className="w-full sm:w-auto"
-          >
-            <Plus className="mr-2 h-4 w-4" />
-            Add Another Area
-          </Button>
-          <div className="flex flex-col sm:flex-row sm:items-center gap-4 w-full sm:w-auto">
+        {isMobile && (
+          <div className="space-y-3">
+            {addAreaButton}
+            <div className="flex gap-3 [&>button]:flex-1">{secondaryActions}</div>
+          </div>
+        )}
+
+        {/* On phones this row stays in reach above the tab bar, because the form
+            grows long once areas and photos are added. */}
+        <div className="sticky bottom-[var(--tab-bar-height)] z-30 -mx-4 flex items-center justify-between gap-3 border-t border-border bg-card px-4 py-2.5 sm:-mx-6 sm:px-6 md:static md:mx-0 md:mt-6 md:gap-4 md:border-0 md:bg-transparent md:p-0">
+          {!isMobile && addAreaButton}
+          <div className="flex w-full items-center justify-between gap-3 md:w-auto md:gap-4">
             {conflict ? (
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setConflictDialogOpen(true)}
-                className="w-full sm:w-auto text-base sm:text-sm text-status-danger-foreground"
+                className="h-auto min-h-11 min-w-0 whitespace-normal text-start leading-tight text-status-danger-foreground"
               >
                 Changed elsewhere — resolve
               </Button>
             ) : (
-              <span className="text-xs text-muted-foreground text-center sm:text-right" aria-live="polite">
+              <span className="min-w-0 text-sm text-muted-foreground md:text-right md:text-xs" aria-live="polite">
                 {autosave.state === "pending" && "Unsaved changes…"}
                 {autosave.state === "saving" && "Auto-saving…"}
                 {autosave.state === "saved" && autosave.at &&
@@ -1014,32 +1047,9 @@ export default function InspectionForm() {
                 )}
               </span>
             )}
-            {inspection.id && (
-              <PDFExportButton
-                inspection={inspection}
-                client={linkedClient}
-                property={linkedProperty}
-                variant="outline"
-                size="default"
-                showIcon={true}
-                label="View Report"
-                onBeforeOpen={saveBeforeReport}
-              />
-            )}
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={handleCancel}
-              className="w-full sm:w-auto"
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              disabled={isSaving}
-              className="w-full sm:w-auto"
-            >
-              <Save className="mr-2 h-4 w-4" />
+            {!isMobile && secondaryActions}
+            <Button type="submit" disabled={isSaving} className="flex-shrink-0">
+              <Save className="h-4 w-4" />
               {isSaving ? "Saving..." : "Save Inspection"}
             </Button>
           </div>

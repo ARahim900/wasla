@@ -34,9 +34,6 @@ const PRIMARY_ITEM_COUNT = 4;
 const primaryItems = allNavigationItems.slice(0, PRIMARY_ITEM_COUNT);
 const moreItems = allNavigationItems.slice(PRIMARY_ITEM_COUNT);
 
-// Bottom bar height in pixels
-const BOTTOM_NAV_HEIGHT = 64;
-
 export default function MobileTabBar() {
   const location = useLocation();
   const [isMoreOpen, setIsMoreOpen] = useState(false);
@@ -56,7 +53,7 @@ export default function MobileTabBar() {
       <nav
         className="md:hidden fixed bottom-0 left-0 w-full z-50 bg-card border-t border-border"
         style={{
-          height: `${BOTTOM_NAV_HEIGHT}px`,
+          height: "var(--tab-bar-height)",
           paddingBottom: "env(safe-area-inset-bottom)",
         }}
         role="navigation"
@@ -130,7 +127,7 @@ export default function MobileTabBar() {
               More Options
             </DrawerTitle>
           </DrawerHeader>
-          <div className="p-4 pb-8">
+          <div className="p-4 pb-[calc(2rem+env(safe-area-inset-bottom))]">
             <ul className="space-y-2">
               {moreItems.map((item) => {
                 const active = location.pathname === item.to;
@@ -172,6 +169,3 @@ export default function MobileTabBar() {
     </>
   );
 }
-
-// Export the height constant for use in Layout
-export { BOTTOM_NAV_HEIGHT };

@@ -210,6 +210,11 @@ button:focus-visible {
    Outer lift separates the entire header from page content;
    top bar gets its own hairline shadow so it floats over the nav strip. */
 .app-header {
+  /* Body already leaves room for a notch. Once the header sticks, that room has
+     scrolled away, so the header carries it instead. */
+  margin-top: calc(-1 * env(safe-area-inset-top));
+  padding-top: env(safe-area-inset-top);
+  background-color: hsl(var(--card));
   box-shadow: 0 2px 6px -1px rgb(0 0 0 / 0.08), 0 1px 3px -1px rgb(0 0 0 / 0.05);
 }
 .dark .app-header {
@@ -237,12 +242,21 @@ button:focus-visible {
 
 /* ===== Mobile & Responsive Utilities ===== */
 
+:root {
+  /* Phone tab bar: 64px of controls plus the home-indicator strip below them */
+  --tab-bar-height: calc(64px + env(safe-area-inset-bottom));
+}
+
 /* Prevent horizontal overflow on all screens */
 html, body {
   width: 100%;
   max-width: 100vw;
-  overflow-x: hidden;
   -webkit-text-size-adjust: 100%;
+}
+/* On body only: if html had it too, body would become its own scroll box and
+   the sticky header and save bar would stop sticking. */
+body {
+  overflow-x: hidden;
 }
 
 /* Safe area padding for notched devices (iPhone X+) */
@@ -257,6 +271,16 @@ body {
   /* Prevent iOS zoom on input focus — only triggers when font-size < 16px */
   input, select, textarea {
     font-size: 16px;
+  }
+
+  /* A focused field scrolls clear of the header, tab bar and save bar */
+  html {
+    scroll-padding: calc(72px + env(safe-area-inset-top)) 0 calc(var(--tab-bar-height) + 80px);
+  }
+
+  /* Messages appear above the tab bar and the save bar, never over them */
+  [data-sonner-toaster][data-y-position="bottom"] {
+    bottom: calc(var(--tab-bar-height) + 80px) !important;
   }
 
   /* Responsive tables: horizontal scroll on mobile */
@@ -274,12 +298,21 @@ body {
      `min-h-0` if needed. */
   button, a[role="button"], [role="button"] {
     min-height: 44px;
+    touch-action: manipulation;
   }
 
   /* Disable hover-scale effects that linger awkwardly on touch */
   .hover\:scale-105:hover {
     transform: none;
   }
+}
+
+/* Rows that scroll sideways (status filters) hide the scrollbar on phones */
+.scrollbar-none {
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
 }
 
 /* Smooth scrolling for the app */

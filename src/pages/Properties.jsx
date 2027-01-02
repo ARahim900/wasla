@@ -9,7 +9,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import PropertyForm from "../components/forms/PropertyForm";
 import PropertyDetailView from "../components/properties/PropertyDetailView";
 import Pagination from "../components/ui/Pagination";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 
@@ -193,7 +193,7 @@ export default function Properties() {
                           <Home className="w-5 h-5 text-primary flex-shrink-0" />
                           <span className="capitalize truncate">{property.property_type}</span>
                         </CardTitle>
-                        <p className="text-xs md:text-sm text-muted-foreground mt-1 line-clamp-2">{property.address}</p>
+                        <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{property.address}</p>
                       </div>
                       <div className="flex gap-1 flex-shrink-0 ms-2">
                         <Button variant="ghost" size="icon" onClick={() => handleView(property)} aria-label={`View ${property.address}`}>
@@ -208,7 +208,7 @@ export default function Properties() {
                       </div>
                     </CardHeader>
                     <CardContent className="p-4 pt-0">
-                      <div className="flex items-center gap-2 text-xs md:text-sm text-foreground min-w-0">
+                      <div className="flex items-center gap-2 text-sm text-foreground min-w-0">
                         <User className="w-4 h-4 flex-shrink-0" />
                         <span className="truncate">{clientsMap.get(property.client_id) || "Unassigned"}</span>
                       </div>
@@ -234,14 +234,16 @@ export default function Properties() {
 
       {/* Detail View Dialog */}
       <Dialog open={isDetailOpen} onOpenChange={setIsDetailOpen}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-4xl max-h-[90vh] supports-[height:100dvh]:max-h-[90dvh] overflow-y-auto">
+          <DialogTitle className="sr-only">Property details</DialogTitle>
           <PropertyDetailView property={selectedProperty} onEdit={handleEditFromDetail} />
         </DialogContent>
       </Dialog>
 
       {/* Form Dialog */}
       <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-        <DialogContent className="max-w-2xl" onCloseAutoFocus={() => setEditingProperty(null)}>
+        <DialogContent className="max-w-2xl max-h-[90vh] supports-[height:100dvh]:max-h-[90dvh] overflow-y-auto" onCloseAutoFocus={() => setEditingProperty(null)}>
+          <DialogTitle className="sr-only">{editingProperty ? "Edit property" : "Add property"}</DialogTitle>
           <PropertyForm property={editingProperty} onSubmit={handleSubmit} onCancel={closeForm} isLoading={isSaving} />
         </DialogContent>
       </Dialog>

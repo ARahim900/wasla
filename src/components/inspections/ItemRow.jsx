@@ -30,13 +30,13 @@ function ItemRow({ item, onUpdate, onRemove }) {
   };
 
   return (
-    <div className="bg-accent/50 p-4 rounded-lg border space-y-4">
-      <div className="flex justify-between items-start">
-        <div>
+    <div className="bg-accent/50 p-3 sm:p-4 rounded-lg border space-y-4">
+      <div className="flex justify-between items-start gap-2">
+        <div className="min-w-0">
           <p className="font-semibold text-foreground">{item.point}</p>
           <p className="text-sm text-muted-foreground">{item.category}</p>
         </div>
-        <Button type="button" variant="ghost" size="icon" onClick={onRemove} aria-label="Remove item" className="text-destructive hover:bg-destructive/10">
+        <Button type="button" variant="ghost" size="icon" onClick={onRemove} aria-label="Remove item" className="-me-1 -mt-1 flex-shrink-0 text-destructive hover:bg-destructive/10">
           <Trash2 className="w-4 h-4" />
         </Button>
       </div>

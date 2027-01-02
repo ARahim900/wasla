@@ -22,21 +22,22 @@ const iconToneClasses = {
 function MetricCard({ title, value, icon: Icon, isLoading, intent = "default", iconTone = "neutral", trend }) {
   return (
     <motion.div
+      className="h-full"
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
     >
-      <Card className="shadow-sm hover:shadow-md transition-shadow duration-200">
-        <CardContent className="p-4 lg:p-5">
+      <Card className="h-full shadow-sm hover:shadow-md transition-shadow duration-200">
+        <CardContent className="p-3.5 sm:p-4 lg:p-5">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground truncate">
+              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground sm:truncate">
                 {title}
               </p>
               {isLoading ? (
                 <div className="h-7 w-24 mt-1.5 bg-muted animate-pulse rounded-md" />
               ) : (
-                <p className={cn("mt-1.5 text-xl lg:text-2xl font-semibold tracking-tight truncate", intentValueClasses[intent])}>
+                <p className={cn("mt-1.5 text-lg sm:text-xl lg:text-2xl font-semibold tracking-tight tabular-nums break-words sm:truncate", intentValueClasses[intent])}>
                   {value}
                 </p>
               )}
@@ -47,7 +48,7 @@ function MetricCard({ title, value, icon: Icon, isLoading, intent = "default", i
             {Icon && (
               <div
                 className={cn(
-                  "flex-shrink-0 inline-flex items-center justify-center w-9 h-9 rounded-lg",
+                  "hidden flex-shrink-0 items-center justify-center w-9 h-9 rounded-lg sm:inline-flex",
                   iconToneClasses[iconTone] || iconToneClasses.neutral
                 )}
                 aria-hidden="true"

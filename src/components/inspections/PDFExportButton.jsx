@@ -4,8 +4,9 @@ import { Button } from "@/components/ui/button";
 import { FileText } from "lucide-react";
 import { toast } from "sonner";
 import { createPageUrl } from "@/utils";
+import { cn } from "@/lib/utils";
 
-export default function PDFExportButton({ inspection, client, property, disabled = false, variant = "outline", size = "sm", showIcon = true, label = "View Report", onBeforeOpen }) {
+export default function PDFExportButton({ inspection, client, property, disabled = false, variant = "outline", size = "sm", showIcon = true, label = "View Report", onBeforeOpen, className }) {
   const navigate = useNavigate();
 
   const handleViewReport = async () => {
@@ -35,7 +36,7 @@ export default function PDFExportButton({ inspection, client, property, disabled
       disabled={disabled || !inspection.id}
       variant={variant}
       size={size}
-      className="flex items-center gap-2"
+      className={cn("flex items-center gap-2", className)}
       title={!inspection.id ? "Save the inspection first to view the report" : "View and print inspection report"}
     >
       {showIcon && <FileText className="w-4 h-4" />}

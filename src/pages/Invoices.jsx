@@ -104,7 +104,7 @@ export default function Invoices() {
         </Button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-6">
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4 lg:gap-6 [&>*:first-child]:col-span-2 md:[&>*:first-child]:col-span-1">
         <MetricCard
           title="Total Billed"
           value={money(metrics?.totalBilled)}
@@ -135,16 +135,16 @@ export default function Invoices() {
           <Search className="absolute start-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input placeholder="Search by client or invoice #" value={searchTerm} onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }} className="ps-10 text-base min-h-[44px]" />
         </div>
-        <div className="flex gap-2 overflow-x-auto pb-2">
+        <div className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0 md:pb-2">
           {STATUS_OPTIONS.map((status) => (
-            <Button key={status} variant={statusFilter === status ? "default" : "outline"} size="sm" onClick={() => { setStatusFilter(status); setCurrentPage(1); }} className="whitespace-nowrap capitalize min-h-[44px]">
+            <Button key={status} variant={statusFilter === status ? "default" : "outline"} size="sm" onClick={() => { setStatusFilter(status); setCurrentPage(1); }} className="min-w-11 flex-shrink-0 whitespace-nowrap capitalize min-h-[44px]">
               {status}
             </Button>
           ))}
         </div>
       </div>
 
-      <div className="grid gap-4 md:gap-6">
+      <div className="grid grid-cols-1 gap-4 md:gap-6">
         {isLoading ? (
           Array(3).fill(0).map((_, i) => <Card key={i} className="animate-pulse h-40 bg-muted" />)
         ) : (
@@ -159,24 +159,24 @@ export default function Invoices() {
                   <motion.div key={invoice.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20, transition: { duration: 0.2 } }}>
                     <Card className="transition-colors overflow-hidden">
                       <CardHeader className="p-4">
-                        <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
-                          <div className="space-y-2 flex-1 min-w-0">
+                        <div className="flex flex-col sm:flex-row justify-between items-start gap-2 sm:gap-4">
+                          <div className="space-y-2 w-full flex-1 min-w-0">
                             <CardTitle className="text-foreground flex items-center gap-3 text-base">
                               <FileText className="w-5 h-5 text-muted-foreground" />
                               <span className="truncate">Invoice #{invoice.invoice_number}</span>
                             </CardTitle>
                             <Badge variant="secondary" className={`${getInvoiceStatusColor(status)} capitalize`}>{status}</Badge>
                           </div>
-                          <div className="text-start sm:text-end flex-shrink-0 w-full sm:w-auto self-end sm:self-start">
-                            <p className="font-bold text-xl sm:text-2xl text-foreground truncate">{(invoice.total || 0).toFixed(3)} OMR</p>
-                            <Button variant="ghost" size="sm" className="mt-1 -ms-2 min-h-[44px]" onClick={() => navigate(createPageUrl(`InvoiceForm?id=${invoice.id}`))} aria-label="View invoice">
+                          <div className="flex w-full flex-shrink-0 items-center justify-between gap-3 sm:block sm:w-auto sm:text-end">
+                            <p className="font-bold text-xl sm:text-2xl text-foreground tabular-nums min-w-0 break-words sm:truncate">{(invoice.total || 0).toFixed(3)} OMR</p>
+                            <Button variant="outline" size="sm" className="min-h-[44px] sm:mt-1 sm:border-transparent sm:bg-transparent" onClick={() => navigate(createPageUrl(`InvoiceForm?id=${invoice.id}`))} aria-label="View invoice">
                               <Eye className="w-4 h-4 me-1" />View
                             </Button>
                           </div>
                         </div>
                       </CardHeader>
                       <CardContent className="p-4 pt-0 space-y-4">
-                        <div className="grid sm:grid-cols-2 gap-4 text-sm text-muted-foreground">
+                        <div className="grid gap-2 sm:grid-cols-2 sm:gap-4 text-sm text-muted-foreground">
                           <div className="flex items-center gap-2 min-w-0"><User className="w-4 h-4" /><span className="truncate">{client?.name || 'Unknown Client'}</span></div>
                           <div className="flex items-center gap-2 min-w-0"><Calendar className="w-4 h-4" /><span className="truncate">Due: {invoice.due_date ? format(new Date(invoice.due_date), 'MMM d, yyyy') : 'No date'}</span></div>
                         </div>

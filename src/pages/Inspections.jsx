@@ -162,7 +162,7 @@ export default function Inspections() {
         </div>
         <Button
           onClick={() => navigate(createPageUrl("InspectionForm"))}
-          className="min-h-[44px]"
+          className="w-full md:w-auto min-h-[44px]"
         >
           <Plus className="w-4 h-4 me-2" />
           Schedule Inspection
@@ -170,7 +170,7 @@ export default function Inspections() {
       </div>
 
       <div className="flex flex-col md:flex-row gap-4">
-        <div className="relative flex-1 max-w-sm">
+        <div className="relative flex-1 w-full sm:max-w-sm">
           <Search className="absolute start-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
             placeholder="Search inspections..."
@@ -182,7 +182,7 @@ export default function Inspections() {
             className="ps-10"
           />
         </div>
-        <div className="flex gap-2 overflow-x-auto pb-2">
+        <div className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0 md:pb-2">
           {["all", "scheduled", "in_progress", "completed", "cancelled"].map((status) => (
             <Button
               key={status}
@@ -192,7 +192,7 @@ export default function Inspections() {
                 setStatusFilter(status);
                 setCurrentPage(1); // Reset page on filter change
               }}
-              className="capitalize whitespace-nowrap"
+              className="min-w-11 flex-shrink-0 capitalize whitespace-nowrap"
             >
               {status.replace("_", " ")}
             </Button>
@@ -231,9 +231,9 @@ export default function Inspections() {
                   <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
                     <div className="flex-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                        <CardTitle className="text-foreground flex items-center gap-2 text-base font-semibold capitalize truncate max-w-full">
+                        <CardTitle className="text-foreground flex items-center gap-2 text-base font-semibold capitalize max-w-full min-w-0 sm:truncate">
                           <TitleIcon className="w-5 h-5 text-primary shrink-0" />
-                          <span className="truncate">{titleText}</span>
+                          <span className="line-clamp-2 leading-snug break-words sm:line-clamp-none sm:truncate">{titleText}</span>
                         </CardTitle>
 
                         {typeLabel && (
@@ -260,28 +260,28 @@ export default function Inspections() {
                           <DropdownMenuContent align="end">
                             <DropdownMenuItem 
                               onClick={() => handleStatusChange(inspection, "scheduled")}
-                              className="text-sm cursor-pointer"
+                              className="cursor-pointer"
                             >
                               <Circle className="w-4 h-4 mr-2 text-status-info" />
                               Scheduled
                             </DropdownMenuItem>
                             <DropdownMenuItem 
                               onClick={() => handleStatusChange(inspection, "in_progress")}
-                              className="text-sm cursor-pointer"
+                              className="cursor-pointer"
                             >
                               <ArrowUpCircle className="w-4 h-4 mr-2 text-status-warning" />
                               In Progress
                             </DropdownMenuItem>
                             <DropdownMenuItem 
                               onClick={() => handleStatusChange(inspection, "completed")}
-                              className="text-sm cursor-pointer"
+                              className="cursor-pointer"
                             >
                               <CheckCircle2 className="w-4 h-4 mr-2 text-status-success" />
                               Completed
                             </DropdownMenuItem>
                             <DropdownMenuItem 
                               onClick={() => handleStatusChange(inspection, "cancelled")}
-                              className="text-sm cursor-pointer"
+                              className="cursor-pointer"
                             >
                               <X className="w-4 h-4 mr-2 text-status-danger" />
                               Cancelled
@@ -290,7 +290,7 @@ export default function Inspections() {
                         </DropdownMenu>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground mt-2 ms-7">
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm sm:text-xs text-muted-foreground mt-2 sm:ms-7">
                         {showClientInMeta && (
                           <div className="flex items-center gap-1.5">
                             <User className="w-3 h-3" />
@@ -306,7 +306,7 @@ export default function Inspections() {
                       </div>
                     </div>
                     
-                    <div className="flex items-center gap-1 self-start sm:self-center flex-shrink-0">
+                    <div className="flex w-full items-center gap-2 sm:w-auto sm:gap-1 sm:self-center flex-shrink-0">
                       <PDFExportButton 
                         inspection={inspection} 
                         client={client} 
@@ -315,10 +315,11 @@ export default function Inspections() {
                         size="sm"
                         showIcon={true}
                         label="View Report"
+                        className="flex-1 sm:flex-none"
                       />
                       <Button
                         variant="outline"
-                        size="sm"
+                        size="icon"
                         onClick={() => navigate(createPageUrl(`InspectionForm?id=${inspection.id}`))}
                         aria-label="Edit inspection"
                         title="Edit inspection"

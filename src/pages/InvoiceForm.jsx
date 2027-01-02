@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { ArrowLeft, Mail, Printer, Save, Plus, Trash2 } from "lucide-react";
 import { createPageUrl } from "@/utils";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { toast } from "sonner";
 import { addDays, format } from 'date-fns';
 import { RATE_PER_SQM, formatPropertyType } from "@/lib/pricing";
@@ -23,6 +24,7 @@ const PRINTED_FIELDS = [
 ];
 
 export default function InvoiceForm() {
+  const isMobile = useIsMobile();
   const navigate = useNavigate();
   const location = useLocation();
   
@@ -375,27 +377,45 @@ export default function InvoiceForm() {
     return <div className="p-8 text-center">No invoice data</div>;
   }
 
+  const secondaryActions = (
+    <>
+      {invoice.id && (
+        <>
+          <Button type="button" variant="outline" onClick={handlePrint}>
+            <Printer className="h-4 w-4" /> Print / Save PDF
+          </Button>
+          <Button type="button" variant="outline" onClick={handleEmail} className="md:mr-auto">
+            <Mail className="h-4 w-4" /> Email Client
+          </Button>
+        </>
+      )}
+      <Button type="button" variant="outline" onClick={() => navigate(createPageUrl("Invoices"))}>
+        Cancel
+      </Button>
+    </>
+  );
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <Button variant="outline" onClick={() => navigate(createPageUrl("Invoices"))} className="w-full sm:w-auto order-1 sm:order-2">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+        <Button variant="outline" onClick={() => navigate(createPageUrl("Invoices"))} className="order-1 sm:order-2">
           <ArrowLeft className="mr-2 h-4 w-4" /> Back to Invoices
         </Button>
         <h1 className="text-2xl font-bold text-foreground order-2 sm:order-1">{invoice.id ? "Edit Invoice" : "New Invoice"}</h1>
       </div>
 
       <Card>
-        <CardHeader>
+        <CardHeader className="p-4 sm:p-6">
           <CardTitle className="text-foreground">Invoice Details</CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
           <form onSubmit={handleSubmit} className="space-y-6">
             {isLocked && (
               <div className="rounded-md border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
                 This invoice is paid and locked. Change its status to unlock and edit it.
               </div>
             )}
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 [&>*]:min-w-0">
               <div className="space-y-2">
                 <Label htmlFor="invoice_number">Invoice Number</Label>
                 <Input
@@ -488,11 +508,11 @@ export default function InvoiceForm() {
               </div>
             </div>
             
-            <div className="border rounded-lg p-4 space-y-4">
+            <div className="border rounded-lg p-3 sm:p-4 space-y-4">
                 <h3 className="font-semibold text-foreground">Billing Details</h3>
                 {invoice.items?.map((item, index) => (
-                    <div key={index} className="flex flex-wrap items-end gap-4">
-                        <div className="flex-grow space-y-1 min-w-[150px]">
+                    <div key={index} className="grid grid-cols-2 items-end gap-3 border-b pb-4 sm:flex sm:flex-wrap sm:gap-4 sm:border-b-0 sm:pb-0">
+                        <div className="col-span-2 flex-grow space-y-1 min-w-[150px]">
                             <Label htmlFor={`item_description_${index}`} className="text-sm">Description</Label>
                             <Input
                                 id={`item_description_${index}`}
@@ -501,11 +521,12 @@ export default function InvoiceForm() {
                                 disabled={isLocked}
                             />
                         </div>
-                        <div className="space-y-1 w-24">
+                        <div className="space-y-1 sm:w-24">
                             <Label htmlFor={`item_quantity_${index}`} className="text-sm">Quantity</Label>
                             <Input
                                 id={`item_quantity_${index}`}
                                 type="number"
+                                inputMode="decimal"
                                 min="0"
                                 step="any"
                                 value={item.quantity}
@@ -513,11 +534,12 @@ export default function InvoiceForm() {
                                 disabled={isLocked}
                             />
                         </div>
-                        <div className="space-y-1 w-28">
+                        <div className="space-y-1 sm:w-28">
                             <Label htmlFor={`item_rate_${index}`} className="text-sm">Unit Price (OMR)</Label>
                             <Input
                                 id={`item_rate_${index}`}
                                 type="number"
+                                inputMode="decimal"
                                 min="0"
                                 step="0.001"
                                 value={item.rate}
@@ -525,7 +547,7 @@ export default function InvoiceForm() {
                                 disabled={isLocked}
                             />
                         </div>
-                        <div className="space-y-1 w-32">
+                        <div className="space-y-1 sm:w-32">
                             <Label className="text-sm">Amount (OMR)</Label>
                             <Input type="number" value={(Number(item.amount) || 0).toFixed(3)} disabled />
                         </div>
@@ -536,6 +558,7 @@ export default function InvoiceForm() {
                             onClick={() => handleRemoveItem(index)}
                             disabled={isLocked}
                             aria-label={`Remove item ${index + 1}`}
+                            className="justify-self-end text-destructive hover:text-destructive/80"
                         >
                             <Trash2 className="h-4 w-4" />
                         </Button>
@@ -565,14 +588,14 @@ export default function InvoiceForm() {
                     <Plus className="mr-2 h-4 w-4" /> Add item
                 </Button>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-4 border-t">
+                <div className="grid grid-cols-[1fr_auto] sm:grid-cols-3 gap-4 pt-4 border-t">
                     <div className="col-span-1 hidden sm:block"></div>
                     <div className="col-span-1 text-right space-y-2">
                         <p>Subtotal:</p>
                         <p>Tax ({Number(invoice.tax_rate) || 0}%):</p>
                         <p className="font-bold">Total:</p>
                     </div>
-                    <div className="col-span-1 space-y-2">
+                    <div className="col-span-1 space-y-2 whitespace-nowrap text-end tabular-nums sm:text-start">
                         <p>{(Number(invoice.subtotal) || 0).toFixed(3)} OMR</p>
                         <p>{(Number(invoice.tax_amount) || 0).toFixed(3)} OMR</p>
                         <p className="font-bold">{(Number(invoice.total) || 0).toFixed(3)} OMR</p>
@@ -600,27 +623,29 @@ export default function InvoiceForm() {
               />
             </div>
 
-            <div className="flex flex-col sm:flex-row justify-end gap-3">
-              {invoice.id && (
-                <>
-                  <Button type="button" variant="outline" onClick={handlePrint} className="w-full sm:w-auto">
-                    <Printer className="mr-2 h-4 w-4" /> Print / Save PDF
+            {isMobile && <div className="flex flex-col gap-3">{secondaryActions}</div>}
+
+            {/* On phones the total and Save stay in reach above the tab bar. */}
+            {(!isMobile || !isLocked) && (
+              <div className="sticky bottom-[var(--tab-bar-height)] z-30 -mx-4 !-mb-4 flex items-center justify-between gap-3 rounded-b-xl border-t border-border bg-card px-4 py-2.5 sm:-mx-6 sm:!-mb-6 sm:px-6 md:static md:mx-0 md:!mb-0 md:justify-end md:rounded-none md:border-0 md:p-0">
+                {isMobile ? (
+                  <p className="min-w-0 text-sm text-muted-foreground">
+                    Total (OMR)
+                    <span className="block text-base font-semibold tabular-nums text-foreground">
+                      {(Number(invoice.total) || 0).toFixed(3)}
+                    </span>
+                  </p>
+                ) : (
+                  secondaryActions
+                )}
+                {!isLocked && (
+                  <Button type="submit" disabled={isSaving} className="flex-shrink-0">
+                    <Save className="h-4 w-4" />
+                    {isSaving ? "Saving..." : "Save Invoice"}
                   </Button>
-                  <Button type="button" variant="outline" onClick={handleEmail} className="w-full sm:w-auto sm:mr-auto">
-                    <Mail className="mr-2 h-4 w-4" /> Email Client
-                  </Button>
-                </>
-              )}
-              <Button type="button" variant="outline" onClick={() => navigate(createPageUrl("Invoices"))} className="w-full sm:w-auto">
-                Cancel
-              </Button>
-              {!isLocked && (
-                <Button type="submit" disabled={isSaving} className="w-full sm:w-auto">
-                  <Save className="mr-2 h-4 w-4" />
-                  {isSaving ? "Saving..." : "Save Invoice"}
-                </Button>
-              )}
-            </div>
+                )}
+              </div>
+            )}
           </form>
         </CardContent>
       </Card>
