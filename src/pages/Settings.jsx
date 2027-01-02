@@ -3,6 +3,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { User } from "@/api/entities";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/AuthContext";
+import { compressImage, UndecodableImageError } from "@/lib/compressImage";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -31,6 +32,9 @@ import {
   Eye,
   EyeOff,
 } from "lucide-react";
+
+const MAX_AVATAR_SOURCE = 40 * 1024 * 1024;
+const AVATAR_DIM = 512; // shown at 96 px at most
 
 const ProfileField = ({ id, label, icon: Icon, ...props }) => (
   <div className="space-y-2">
@@ -165,9 +169,8 @@ export default function Settings() {
       return;
     }
 
-    // Validate file size (max 5MB)
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error("Image must be less than 5MB");
+    if (file.size > MAX_AVATAR_SOURCE) {
+      toast.error("Image must be less than 40MB");
       return;
     }
 
@@ -189,12 +192,13 @@ export default function Settings() {
         'image/gif': 'gif',
         'image/webp': 'webp',
       };
-      const fileExt = mimeToExt[file.type] || 'jpg';
+      const photo = await compressImage(file, AVATAR_DIM);
+      const fileExt = mimeToExt[photo.type] || 'jpg';
       const filePath = `${authUser.id}/avatar.${fileExt}`;
 
       const { error: uploadError } = await supabase.storage
         .from("avatars")
-        .upload(filePath, file, { upsert: true, contentType: file.type });
+        .upload(filePath, photo, { upsert: true, contentType: photo.type });
 
       if (uploadError) throw uploadError;
 
@@ -214,7 +218,9 @@ export default function Settings() {
     } catch (error) {
       console.error("Avatar upload failed:", error);
       const msg = error?.message || "";
-      const friendly = /bucket.*not.*found|not found/i.test(msg)
+      const friendly = error instanceof UndecodableImageError
+        ? "This photo can't be read. Please choose a JPG or PNG."
+        : /bucket.*not.*found|not found/i.test(msg)
         ? "Avatar storage bucket missing. Run the latest supabase migration to create the 'avatars' bucket."
         : msg || "Failed to upload photo. Please try again.";
       toast.error(friendly, { id: toastId });
