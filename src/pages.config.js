@@ -1,17 +1,17 @@
-import { lazy } from "react";
+import { lazyPage } from "./lib/lazyPage";
 import Layout from "./Layout.jsx";
 
-const Dashboard = lazy(() => import("./pages/Dashboard"));
-const Clients = lazy(() => import("./pages/Clients"));
-const Inspections = lazy(() => import("./pages/Inspections"));
-const Invoices = lazy(() => import("./pages/Invoices"));
-const Settings = lazy(() => import("./pages/Settings"));
-const InspectionForm = lazy(() => import("./pages/InspectionForm"));
-const InvoiceForm = lazy(() => import("./pages/InvoiceForm"));
-const Properties = lazy(() => import("./pages/Properties"));
-const InspectionReport = lazy(() => import("./pages/InspectionReport"));
-const Login = lazy(() => import("./pages/Login"));
-const ResetPassword = lazy(() => import("./pages/ResetPassword"));
+const Dashboard = lazyPage(() => import("./pages/Dashboard"));
+const Clients = lazyPage(() => import("./pages/Clients"));
+const Inspections = lazyPage(() => import("./pages/Inspections"));
+const Invoices = lazyPage(() => import("./pages/Invoices"));
+const Settings = lazyPage(() => import("./pages/Settings"));
+const InspectionForm = lazyPage(() => import("./pages/InspectionForm"));
+const InvoiceForm = lazyPage(() => import("./pages/InvoiceForm"));
+const Properties = lazyPage(() => import("./pages/Properties"));
+const InspectionReport = lazyPage(() => import("./pages/InspectionReport"));
+const Login = lazyPage(() => import("./pages/Login"));
+const ResetPassword = lazyPage(() => import("./pages/ResetPassword"));
 
 export const PAGES = {
     Dashboard, Clients, Inspections, Invoices, Settings,
