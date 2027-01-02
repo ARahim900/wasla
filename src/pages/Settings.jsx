@@ -218,10 +218,10 @@ export default function Settings() {
     } catch (error) {
       console.error("Avatar upload failed:", error);
       const msg = error?.message || "";
-      const friendly = /bucket.*not.*found|not found/i.test(msg)
-        ? "Avatar storage bucket missing. Run the latest supabase migration to create the 'avatars' bucket."
-        : error instanceof UndecodableImageError
+      const friendly = error instanceof UndecodableImageError
         ? "This photo can't be read. Please choose a JPG or PNG."
+        : /bucket.*not.*found|not found/i.test(msg)
+        ? "Avatar storage bucket missing. Run the latest supabase migration to create the 'avatars' bucket."
         : msg || "Failed to upload photo. Please try again.";
       toast.error(friendly, { id: toastId });
     } finally {
