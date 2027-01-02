@@ -122,15 +122,21 @@ export default function Inspections() {
   const filteredInspections = useMemo(() => {
     let filtered = inspections;
     
-    if (searchTerm) {
-      const search = searchTerm.toLowerCase();
-      filtered = filtered.filter((inspection) => {
-        if (!inspection) return false;
-        return (inspection.client_name && inspection.client_name.toLowerCase().includes(search)) ||
-          (inspection.inspector_name && inspection.inspector_name.toLowerCase().includes(search)) ||
-          (inspection.inspection_type && inspection.inspection_type.toLowerCase().includes(search)) ||
-          (inspection.property_type && inspection.property_type.toLowerCase().includes(search));
-      });
+    const needle = searchTerm.trim().toLowerCase();
+    if (needle) {
+      // The card title is the linked property's address, which can be newer than
+      // the copy saved on the inspection, so both are searched.
+      const addressById = new Map(properties.map((p) => [p.id, p.address]));
+      filtered = filtered.filter((inspection) =>
+        [
+          inspection?.client_name,
+          addressById.get(inspection?.property_id),
+          inspection?.property_address,
+          inspection?.inspector_name,
+          inspection?.inspection_type,
+          inspection?.property_type,
+        ].some((value) => (value ?? "").toLowerCase().includes(needle))
+      );
     }
 
     if (statusFilter !== "all") {
@@ -138,7 +144,7 @@ export default function Inspections() {
     }
 
     return filtered;
-  }, [inspections, searchTerm, statusFilter]);
+  }, [inspections, properties, searchTerm, statusFilter]);
 
   const paginatedInspections = useMemo(() => {
     const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
@@ -173,7 +179,7 @@ export default function Inspections() {
         <div className="relative flex-1 w-full sm:max-w-sm">
           <Search className="absolute start-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
-            placeholder="Search inspections..."
+            placeholder="Search client or address..."
             value={searchTerm}
             onChange={(e) => {
               setSearchTerm(e.target.value);
