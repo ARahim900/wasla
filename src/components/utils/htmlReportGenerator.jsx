@@ -1079,6 +1079,10 @@ class InspectionReportGenerator {
            Screen-only: print keeps the full fixed A4 layout below. Makes the
            on-screen preview fit any device width with no horizontal scroll. */
         @media screen and (max-width: 820px) {
+            /* Room for the fixed Back and Print buttons on phones */
+            .toolbar ~ .report-container {
+                padding-top: 76px;
+            }
             .report-container,
             .page {
                 max-width: 100%;
@@ -1263,6 +1267,12 @@ class InspectionReportGenerator {
                 -webkit-print-color-adjust: exact;
                 print-color-adjust: exact;
                 background: #f3f4f6 !important;
+            }
+
+            /* These headings have white text, so they keep their dark green on paper */
+            .summary-table th,
+            .recommendations-table th {
+                background: var(--brand-primary) !important;
             }
 
             p, li {
