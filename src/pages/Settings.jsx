@@ -441,7 +441,7 @@ export default function Settings() {
                 <Button
                   onClick={handleSaveProfile}
                   disabled={isSaving || !hasChanges}
-                  className="min-h-[44px] min-w-[140px]"
+                  className="w-full min-h-[44px] sm:w-auto sm:min-w-[140px]"
                 >
                   {isSaving ? (
                     <>
@@ -474,7 +474,7 @@ export default function Settings() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-5">
-              <div className="flex items-center justify-between py-2">
+              <div className="flex items-center justify-between gap-4 py-2">
                 <div className="space-y-0.5">
                   <Label
                     htmlFor="notifications-switch"
@@ -495,7 +495,7 @@ export default function Settings() {
                 />
               </div>
               <Separator />
-              <div className="flex items-center justify-between py-2">
+              <div className="flex items-center justify-between gap-4 py-2">
                 <div className="space-y-0.5">
                   <Label
                     htmlFor="reminders-switch"
@@ -534,7 +534,7 @@ export default function Settings() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="flex items-center justify-between py-2">
+              <div className="flex items-center justify-between gap-4 py-2">
                 <div className="space-y-0.5">
                   <Label
                     htmlFor="darkmode-switch"
@@ -592,13 +592,13 @@ export default function Settings() {
                           newPassword: e.target.value,
                         }))
                       }
-                      className="ps-10 pe-10 bg-background"
+                      className="ps-10 pe-12 bg-background"
                       placeholder="Min 6 characters"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute end-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                      className="absolute end-0 top-0 flex h-11 w-11 items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
                       aria-label={showPassword ? "Hide password" : "Show password"}
                     >
                       {showPassword ? (
@@ -650,7 +650,7 @@ export default function Settings() {
                     !passwordData.confirmPassword
                   }
                   variant="outline"
-                  className="min-h-[44px]"
+                  className="w-full min-h-[44px] sm:w-auto"
                 >
                   {isChangingPassword ? (
                     <>
@@ -683,7 +683,7 @@ export default function Settings() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="flex items-center justify-between py-2">
+              <div className="flex items-center justify-between gap-4 py-2">
                 <div className="space-y-0.5">
                   <p className="text-sm font-medium text-foreground">
                     Sign Out
@@ -696,7 +696,7 @@ export default function Settings() {
                   variant="outline"
                   size="sm"
                   onClick={() => logout()}
-                  className="border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                  className="flex-shrink-0 border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
                 >
                   Sign Out
                 </Button>

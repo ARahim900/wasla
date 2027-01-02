@@ -10,7 +10,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import ClientForm from "../components/forms/ClientForm";
 import ClientDetailView from "../components/clients/ClientDetailView";
 import Pagination from "../components/ui/Pagination";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 
@@ -197,7 +197,7 @@ export default function Clients() {
         <Input placeholder="Search clients..." value={searchTerm} onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }} className="ps-10" />
       </div>
 
-      <div className="grid gap-4 md:gap-6">
+      <div className="grid grid-cols-1 gap-4 md:gap-6">
         {isLoading ? (
           Array.from({ length: 3 }).map((_, i) => <Card key={i} className="animate-pulse h-48 bg-muted" />)
         ) : (
@@ -206,23 +206,23 @@ export default function Clients() {
               paginatedClients.map((client) => (
                 <motion.div key={client.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20, transition: { duration: 0.2 } }}>
                   <Card className="transition-colors overflow-hidden rounded-xl">
-                    <CardHeader className="p-4 flex flex-col sm:flex-row justify-between items-start gap-4">
+                    <CardHeader className="p-4 flex flex-row justify-between items-start gap-2 space-y-0 sm:gap-4">
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-3">
                           <span className="flex items-center justify-center w-8 h-8 rounded-lg bg-accent text-muted-foreground flex-shrink-0">
                             <Users className="w-5 h-5" />
                           </span>
-                          <CardTitle className="text-foreground text-base truncate">{client.name}</CardTitle>
+                          <CardTitle className="text-foreground text-base leading-snug line-clamp-2 break-words sm:line-clamp-none sm:truncate">{client.name}</CardTitle>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-2 mt-2 ms-11">
+                        <div className="flex flex-wrap items-center gap-2 mt-2 sm:ms-11">
                           {client.company && <Badge variant="secondary">{client.company}</Badge>}
                           <Badge variant="outline">Properties: {propertyCounts[client.id] || 0}</Badge>
                         </div>
                       </div>
 
-                      <div className="flex gap-1 self-end sm:self-start flex-shrink-0">
-                        <Button variant="outline" size="sm" onClick={() => handleView(client)} aria-label={`View ${client.name}`}>
+                      <div className="flex gap-1 flex-shrink-0">
+                        <Button variant="outline" size="icon" onClick={() => handleView(client)} aria-label={`View ${client.name}`}>
                           <Eye className="w-4 h-4" />
                         </Button>
                         <Button variant="ghost" size="icon" onClick={() => handleAskDelete(client)} aria-label={`Delete ${client.name}`} className="text-destructive hover:text-destructive/80">
@@ -272,14 +272,16 @@ export default function Clients() {
 
       {/* Detail View Dialog */}
       <Dialog open={isDetailOpen} onOpenChange={setIsDetailOpen}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-4xl max-h-[90vh] supports-[height:100dvh]:max-h-[90dvh] overflow-y-auto">
+          <DialogTitle className="sr-only">Client details</DialogTitle>
           <ClientDetailView client={selectedClient} onEdit={handleEditFromDetail} />
         </DialogContent>
       </Dialog>
 
       {/* Form Dialog */}
       <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" onCloseAutoFocus={() => setEditingClient(null)}>
+        <DialogContent className="max-w-2xl max-h-[90vh] supports-[height:100dvh]:max-h-[90dvh] overflow-y-auto" onCloseAutoFocus={() => setEditingClient(null)}>
+          <DialogTitle className="sr-only">{editingClient ? "Edit client" : "Add client"}</DialogTitle>
           <ClientForm client={editingClient} onSubmit={handleSubmit} onCancel={closeForm} isLoading={isSaving} />
         </DialogContent>
       </Dialog>

@@ -86,7 +86,7 @@ export default function AreaCard({ area, onUpdate, onRemove }) {
 
   return (
     <div className="bg-card rounded-lg p-4 mb-6 border">
-      <div className="flex justify-between items-center mb-4">
+      <div className="flex justify-between items-center gap-2 mb-4">
         <Input
           type="text"
           value={area.name}
@@ -94,9 +94,9 @@ export default function AreaCard({ area, onUpdate, onRemove }) {
           className="text-xl font-bold bg-transparent focus:border-b-2 focus:border-primary outline-none text-foreground"
           placeholder="Area Name"
         />
-        <Button type="button" variant="ghost" onClick={onRemove} className="text-destructive hover:text-destructive/80">
+        <Button type="button" variant="ghost" onClick={onRemove} aria-label="Remove Area" className="w-11 flex-shrink-0 px-0 text-destructive hover:text-destructive/80 sm:w-auto sm:px-4">
           <Trash2 className="w-5 h-5" />
-          Remove Area
+          <span className="hidden sm:inline">Remove Area</span>
         </Button>
       </div>
       
@@ -110,7 +110,7 @@ export default function AreaCard({ area, onUpdate, onRemove }) {
             <Plus className="mr-2 h-4 w-4" /> Add Inspection Point
           </Button>
         </DialogTrigger>
-        <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+        <DialogContent className="max-w-4xl max-h-[80vh] supports-[height:100dvh]:max-h-[85dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Add Inspection Point to {area.name}</DialogTitle>
           </DialogHeader>
@@ -124,7 +124,7 @@ export default function AreaCard({ area, onUpdate, onRemove }) {
                       type="button"
                       key={point}
                       onClick={() => { handleAddItem(category, point); setIsModalOpen(false); }}
-                      className="text-left p-2 bg-muted hover:bg-primary/10 rounded-md text-sm transition text-foreground"
+                      className="text-left px-3 py-2 bg-muted hover:bg-primary/10 active:bg-primary/20 rounded-md text-base sm:px-2 sm:text-sm transition text-foreground"
                     >
                       {point}
                     </button>

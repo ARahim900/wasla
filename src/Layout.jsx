@@ -12,11 +12,8 @@ import {
   LogOut,
   ChevronDown,
   Sun,
-  Moon,
-  Menu,
-  X
+  Moon
 } from "lucide-react";
-import { useIsMobile } from "@/hooks/use-mobile";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -24,7 +21,7 @@ import { User } from "@/api/entities";
 import { useAuth } from "@/lib/AuthContext";
 import { cn } from "@/lib/utils";
 import { LOGO_URL } from "@/lib/brand";
-import MobileTabBar, { BOTTOM_NAV_HEIGHT } from "@/components/navigation/MobileTabBar";
+import MobileTabBar from "@/components/navigation/MobileTabBar";
 
 const initialThemeFromStorage = () => {
   if (typeof window === "undefined") return false;
@@ -46,8 +43,6 @@ export default function Layout({ children, currentPageName }) {
   const location = useLocation();
   const navigate = useNavigate();
   const { logout, user, patchUser } = useAuth();
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const isMobile = useIsMobile();
 
   // Dark mode — initialize from localStorage; sync with user prefs once they load
   const [isDark, setIsDark] = useState(initialThemeFromStorage);
@@ -65,11 +60,6 @@ export default function Layout({ children, currentPageName }) {
       try { localStorage.setItem("theme", resolved ? "dark" : "light"); } catch (e) { /* ignore */ }
     }
   }, [user]);
-
-  // Close mobile menu whenever route changes
-  React.useEffect(() => {
-    setIsMobileMenuOpen(false);
-  }, [location.pathname]);
 
   React.useEffect(() => {
     if (isDark) {
@@ -101,7 +91,7 @@ export default function Layout({ children, currentPageName }) {
         Skip to content
       </a>
       {/* Header with Logo, Controls, and Navigation */}
-      <header className="app-header sticky top-0 z-50">
+      <header className="app-header sticky top-0 z-50 md:static">
         {/* Top Bar - Logo and Controls */}
         <div className="app-header-top bg-card border-b border-border">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -119,7 +109,7 @@ export default function Layout({ children, currentPageName }) {
               </Link>
 
               {/* Right side controls */}
-              <div className="flex items-center space-x-4 space-x-reverse">
+              <div className="flex items-center gap-2">
                 {/* Theme toggle */}
                 <Button variant="ghost" size="icon" onClick={toggleTheme} className="min-h-[44px] min-w-[44px] hover:bg-accent" aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}>
                   {isDark ? 
@@ -131,7 +121,7 @@ export default function Layout({ children, currentPageName }) {
                 {/* User dropdown */}
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" className="flex items-center space-x-3 space-x-reverse hover:bg-accent p-2 rounded-lg min-h-[44px]" aria-label="User menu">
+                    <Button variant="ghost" className="flex items-center gap-2 hover:bg-accent p-2 rounded-lg min-h-[44px]" aria-label="User menu">
                       <Avatar className="w-10 h-10 border border-border">
                         <AvatarImage src={user?.avatar} />
                         <AvatarFallback className="bg-accent text-muted-foreground font-semibold">
@@ -158,20 +148,6 @@ export default function Layout({ children, currentPageName }) {
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
-
-                {/* Mobile menu button */}
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="md:hidden min-h-[44px] min-w-[44px] hover:bg-accent"
-                  onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                  aria-label="Toggle navigation menu"
-                >
-                  {isMobileMenuOpen ? 
-                    <X className="w-6 h-6" /> : 
-                    <Menu className="w-6 h-6" />
-                  }
-                </Button>
               </div>
             </div>
           </div>
@@ -201,42 +177,14 @@ export default function Layout({ children, currentPageName }) {
                 );
               })}
             </nav>
-
-            {/* Mobile Navigation */}
-            {isMobileMenuOpen && (
-              <div className="md:hidden py-3 border-t border-border">
-                <div className="space-y-1">
-                  {navigationItems.map((item) => {
-                    const isActive = location.pathname === item.url || (item.url === '/Dashboard' && location.pathname === '/');
-                    return (
-                    <Link
-                      key={item.title}
-                      to={item.url}
-                      className={cn(
-                        "flex items-center px-4 py-3 min-h-[44px] rounded-lg text-sm font-medium transition-colors duration-200",
-                        isActive
-                          ? "bg-accent text-foreground"
-                          : "text-muted-foreground hover:text-accent-foreground hover:bg-accent"
-                      )}
-                      onClick={() => setIsMobileMenuOpen(false)}
-                    >
-                      <item.icon className="w-5 h-5 me-3" />
-                      {item.title}
-                    </Link>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
           </div>
         </div>
       </header>
 
-      {/* Main content - padding-bottom on mobile for bottom nav */}
+      {/* Main content — on phones it stops clear of the bottom tab bar */}
       <main
         id="main-content"
-        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8"
-        style={{ paddingBottom: isMobile ? `${BOTTOM_NAV_HEIGHT + 32}px` : undefined }}
+        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-[calc(var(--tab-bar-height)+1.25rem)] md:py-8"
       >
         {user?.isPendingApproval && (
           <p role="status" className="mb-6 rounded-lg border border-border bg-muted p-4 text-base sm:text-sm text-foreground">

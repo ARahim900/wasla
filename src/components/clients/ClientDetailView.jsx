@@ -75,13 +75,13 @@ export default function ClientDetailView({ client, onEdit }) {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-start justify-between">
-        <div className="flex items-center gap-4">
-          <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
-            <User className="w-8 h-8 text-primary" />
+      <div className="flex flex-col gap-4 pe-10 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+          <div className="w-12 h-12 flex-shrink-0 sm:w-16 sm:h-16 rounded-full bg-primary/10 flex items-center justify-center">
+            <User className="w-6 h-6 sm:w-8 sm:h-8 text-primary" />
           </div>
-          <div>
-            <h2 className="text-2xl font-bold text-foreground">{client.name}</h2>
+          <div className="min-w-0">
+            <h2 className="text-xl sm:text-2xl font-bold break-words text-foreground">{client.name}</h2>
             {client.company && (
               <p className="text-muted-foreground flex items-center gap-2 mt-1">
                 <Building2 className="w-4 h-4" />
@@ -90,7 +90,7 @@ export default function ClientDetailView({ client, onEdit }) {
             )}
           </div>
         </div>
-        <Button onClick={onEdit} variant="outline" size="sm">
+        <Button onClick={onEdit} variant="outline" size="sm" className="self-start">
           <Edit className="w-4 h-4 mr-2" />
           Edit Client
         </Button>
@@ -184,8 +184,10 @@ export default function ClientDetailView({ client, onEdit }) {
                     </div>
                     <Button
                       variant="ghost"
-                      size="sm"
+                      size="icon"
+                      className="flex-shrink-0"
                       onClick={() => navigate(createPageUrl('Properties'))}
+                      aria-label="Open Properties"
                     >
                       <ExternalLink className="w-4 h-4" />
                     </Button>
@@ -222,7 +224,7 @@ export default function ClientDetailView({ client, onEdit }) {
                 <CardContent className="p-4">
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-3 mb-2">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2">
                         <ClipboardList className="w-5 h-5 text-primary" />
                         <h3 className="font-semibold text-foreground capitalize">
                           {inspection.inspection_type?.replace(/_/g, ' ')} Inspection

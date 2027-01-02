@@ -153,12 +153,13 @@ export default function InspectionReport() {
   return (
     <div className="max-w-5xl mx-auto">
       <h1 className="sr-only">Inspection Report</h1>
-      <div className="flex flex-wrap justify-between items-center gap-2 mb-4 print:hidden">
-        <Button variant="outline" onClick={() => navigate(createPageUrl("Inspections"))}>
-          <ArrowLeft className="w-4 h-4 mr-2" />Back to Inspections
+      <div className="flex justify-between items-center gap-2 mb-4 print:hidden">
+        <Button variant="outline" onClick={() => navigate(createPageUrl("Inspections"))} className="px-3 sm:px-4">
+          <ArrowLeft className="w-4 h-4" />
+          <span><span className="sr-only sm:not-sr-only">Back to </span>Inspections</span>
         </Button>
-        <Button onClick={handlePrint} disabled={building || !printHTML}>
-          <Printer className="w-4 h-4 mr-2" />
+        <Button onClick={handlePrint} disabled={building || !printHTML} className="px-3 sm:px-4">
+          <Printer className="w-4 h-4" />
           {building ? 'Preparing…' : 'Print / Save PDF'}
         </Button>
       </div>
@@ -175,8 +176,7 @@ export default function InspectionReport() {
             title="Inspection Report"
             sandbox="allow-same-origin allow-modals"
             srcDoc={reportHTML}
-            className="w-full block bg-white"
-            style={{ height: 'calc(100svh - 160px)', minHeight: '600px', border: 0 }}
+            className="block h-[calc(100svh-168px-var(--tab-bar-height))] min-h-[400px] w-full border-0 bg-white md:h-[calc(100svh-160px)] md:min-h-[600px]"
           />
         ) : (
           <div className="p-12 text-center text-muted-foreground">

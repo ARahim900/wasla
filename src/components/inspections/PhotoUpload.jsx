@@ -174,12 +174,14 @@ export default function PhotoUpload({ photos, onUpdate }) {
             <button
               type="button"
               onClick={() => handleRemove(index)}
-              className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground rounded-full h-11 w-11 sm:h-8 sm:w-8 flex items-center justify-center text-xs opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity z-10 hover:bg-destructive/90"
+              className="absolute -right-1 -top-1 z-10 flex h-11 w-11 items-start justify-end p-1.5"
               aria-label="Remove photo"
             >
-              <X className="w-4 h-4" />
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-destructive text-destructive-foreground ring-2 ring-card">
+                <X className="w-4 h-4" />
+              </span>
             </button>
-            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity rounded-md" />
+            <div className="absolute inset-0 bg-black/40 opacity-0 [@media(hover:hover)]:group-hover:opacity-100 transition-opacity rounded-md" />
           </div>
         ))}
 

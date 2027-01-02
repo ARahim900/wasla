@@ -68,15 +68,15 @@ export default function PropertyForm({ property, onSubmit, onCancel, isLoading }
   };
 
   return (
-    <Card>
-      <CardHeader>
+    <Card className="border-0 bg-transparent sm:border sm:bg-card">
+      <CardHeader className="p-0 pb-5 pe-10 pt-1 sm:p-6">
         <CardTitle className="flex items-center gap-2">
           <Home className="w-5 h-5" />
           {property ? 'Edit Property' : 'Add New Property'}
         </CardTitle>
       </CardHeader>
-      <CardContent>
-        <form onSubmit={handleSubmit} className="space-y-6" noValidate>
+      <CardContent className="p-0 sm:p-6 sm:pt-0">
+        <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6" noValidate>
           <div className="space-y-2">
             <Label htmlFor="address">Address *</Label>
             <Input
@@ -94,7 +94,7 @@ export default function PropertyForm({ property, onSubmit, onCancel, isLoading }
             )}
           </div>
 
-          <div className="grid md:grid-cols-2 gap-6">
+          <div className="grid md:grid-cols-2 gap-4 sm:gap-6">
             <div className="space-y-2">
               <Label htmlFor="client_id">Client</Label>
               <Select
@@ -163,7 +163,7 @@ export default function PropertyForm({ property, onSubmit, onCancel, isLoading }
             <Textarea id="notes" value={formData.notes} onChange={e => handleChange('notes', e.target.value)} />
           </div>
 
-          <div className="flex justify-end gap-3 pt-4">
+          <div className="flex gap-3 pt-2 sm:justify-end sm:pt-4 [&>button]:flex-1 sm:[&>button]:flex-none">
             <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
             <Button type="submit" disabled={isLoading}>
               {isLoading ? "Saving..." : "Save Property"}
