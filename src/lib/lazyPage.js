@@ -1,15 +1,14 @@
 import { lazy } from "react";
 
 const RELOAD_KEY = "wasla:update-reload";
-const RETRY_AFTER = 60 * 1000;
+const VERSION = import.meta.url; // the built file name changes with each version
 
-// Returns false when the page was already reloaded a moment ago, so a file that
-// is really missing shows the error screen instead of reloading for ever.
+// One reload per version: if the file is still missing afterwards, show the
+// error screen instead of reloading for ever.
 const reloadForUpdate = () => {
   try {
-    const last = Number(sessionStorage.getItem(RELOAD_KEY));
-    if (Date.now() - last < RETRY_AFTER) return false;
-    sessionStorage.setItem(RELOAD_KEY, String(Date.now()));
+    if (sessionStorage.getItem(RELOAD_KEY) === VERSION) return false;
+    sessionStorage.setItem(RELOAD_KEY, VERSION);
   } catch {
     return false;
   }
